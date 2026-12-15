@@ -1,679 +1,225 @@
-let activeTab = null;
 let currentReport = null;
-let networkViewMode = "list";
-let localTrackerDB = { categories: {}, domains: {} };
+let activeTabInfo = null;
+let xrayViewMode = "map"; // "list" | "map"
 
-// Bootstrap Icons SVG Library (100% local, zero-dependency)
-const BI_ICONS = {
-    moon: `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 .278a.77.77 0 0 1 .08.858 7.2 7.2 0 0 0-.878 3.46c0 4.021 3.278 7.277 7.318 7.277q.792-.001 1.533-.16a.79.79 0 0 1 .81.316.73.73 0 0 1-.031.893A8.35 8.35 0 0 1 8.344 16C3.734 16 0 12.286 0 7.71 0 4.266 2.114 1.312 5.124.06A.75.75 0 0 1 6 .278"/><path d="M10.794 3.148a.217.217 0 0 1 .412 0l.387 1.162c.173.518.579.924 1.097 1.097l1.162.387a.217.217 0 0 1 0 .412l-1.162.387a1.73 1.73 0 0 0-1.097 1.097l-.387 1.162a.217.217 0 0 1-.412 0l-.387-1.162A1.73 1.73 0 0 0 9.31 6.593l-1.162-.387a.217.217 0 0 1 0-.412l1.162-.387a1.73 1.73 0 0 0 1.097-1.097zM13.863.099a.145.145 0 0 1 .274 0l.258.774c.115.346.386.617.732.732l.774.258a.145.145 0 0 1 0 .274l-.774.258a1.16 1.16 0 0 0-.732.732l-.258.774a.145.145 0 0 1-.274 0l-.258-.774a1.16 1.16 0 0 0-.732-.732l-.774-.258a.145.145 0 0 1 0-.274l.774-.258c.346-.115.617-.386.732-.732z"/></svg>`,
-    sun: `<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M8 0a.5.5 0 0 1 .5.5v2a.5.5 0 0 1-1 0v-2A.5.5 0 0 1 8 0m0 13a.5.5 0 0 1 .5.5v2a.5.5 0 0 1-1 0v-2A.5.5 0 0 1 8 13m8-5a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1 0-1h2a.5.5 0 0 1 .5.5M3 8a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1 0-1h2A.5.5 0 0 1 3 8m10.657-5.657a.5.5 0 0 1 0 .707l-1.414 1.415a.5.5 0 1 1-.707-.708l1.414-1.414a.5.5 0 0 1 .707 0m-9.193 9.193a.5.5 0 0 1 0 .707L3.05 13.657a.5.5 0 0 1-.707-.707l1.414-1.414a.5.5 0 0 1 .707 0m9.193 2.121a.5.5 0 0 1-.707 0l-1.414-1.414a.5.5 0 0 1 .707-.707l1.414 1.414a.5.5 0 0 1 0 .707M4.464 4.465a.5.5 0 0 1-.707 0L2.343 3.05a.5.5 0 1 1 .707-.707l1.414 1.414a.5.5 0 0 1 0 .708"/></svg>`,
-    lockFill: `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1a2 2 0 0 1 2 2v4H6V3a2 2 0 0 1 2-2m3 6V3a3 3 0 0 0-6 0v4a2 2 0 0 0-2 2v5a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2"/></svg>`,
-    unlockFill: `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"><path d="M11 1a2 2 0 0 0-2 2v4a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h5V3a3 3 0 0 1 6 0v4a.5.5 0 0 1-1 0V3a2 2 0 0 0-2-2"/></svg>`,
-    shieldCheck: `<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"><path d="M5.338 1.59a61 61 0 0 0-2.837.856.48.48 0 0 0-.328.39c-.554 4.157.726 7.19 2.253 9.188a10.7 10.7 0 0 0 2.287 2.233c.346.244.652.42.893.533q.18.085.293.118a1 1 0 0 0 .101.025 1 1 0 0 0 .1-.025q.114-.034.294-.118c.24-.113.547-.29.893-.533a10.7 10.7 0 0 0 2.287-2.233c1.527-1.997 2.807-5.031 2.253-9.188a.48.48 0 0 0-.328-.39c-.651-.213-1.75-.56-2.837-.855C9.552 1.29 8.531 1.067 8 1.067c-.53 0-1.552.223-2.662.524zM5.072.56C6.157.265 7.31 0 8 0s1.843.265 2.928.56c1.11.3 2.229.655 2.887.87a1.54 1.54 0 0 1 1.044 1.262c.596 4.477-.787 7.795-2.465 9.99a11.8 11.8 0 0 1-2.517 2.453 7 7 0 0 1-1.048.625c-.28.132-.581.24-.829.24s-.548-.108-.829-.24a7 7 0 0 1-1.048-.625 11.8 11.8 0 0 1-2.517-2.453C1.928 10.487.545 7.169 1.141 2.692A1.54 1.54 0 0 1 2.185 1.43 63 63 0 0 1 5.072.56"/><path d="M10.854 5.146a.5.5 0 0 1 0 .708l-3 3a.5.5 0 0 1-.708 0l-1.5-1.5a.5.5 0 1 1 .708-.708L7.5 7.793l2.646-2.647a.5.5 0 0 1 .708 0"/></svg>`,
-    globe: `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"><path d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8m7.5-6.923c-.67.204-1.335.82-1.887 1.855q-.215.403-.395.872c.705.157 1.472.257 2.282.287zM4.249 3.539q.214-.577.481-1.078a7 7 0 0 1 .597-.933A7 7 0 0 0 3.051 3.05q.544.277 1.198.49zM3.509 7.5c.036-1.07.188-2.087.436-3.008a9 9 0 0 1-1.565-.667A6.96 6.96 0 0 0 1.018 7.5zm1.4-2.741a12.3 12.3 0 0 0-.4 2.741H7.5V5.091c-.91-.03-1.783-.145-2.591-.332M8.5 5.09V7.5h2.99a12.3 12.3 0 0 0-.399-2.741c-.808.187-1.681.301-2.591.332zM4.51 8.5c.035.987.176 1.914.399 2.741A13.6 13.6 0 0 1 7.5 10.91V8.5zm3.99 0v2.409c.91.03 1.783.145 2.591.332.223-.827.364-1.754.4-2.741zm-3.282 3.696q.18.469.395.872c.552 1.035 1.218 1.65 1.887 1.855V11.91c-.81.03-1.577.13-2.282.287zm.11 2.276a7 7 0 0 1-.598-.933 9 9 0 0 1-.481-1.079 8.4 8.4 0 0 0-1.198.49 7 7 0 0 0 2.276 1.522zm-1.383-2.964A13.4 13.4 0 0 1 3.508 8.5h-2.49a6.96 6.96 0 0 0 1.362 3.675c.47-.258.995-.482 1.565-.667m6.728 2.964a7 7 0 0 0 2.275-1.521 8.4 8.4 0 0 0-1.197-.49 9 9 0 0 1-.481 1.078 7 7 0 0 1-.597.933M8.5 11.909v3.014c.67-.204 1.335-.82 1.887-1.855q.216-.403.395-.872A12.6 12.6 0 0 0 8.5 11.91zm3.555-.401c.57.185 1.095.409 1.565.667A6.96 6.96 0 0 0 14.982 8.5h-2.49a13.4 13.4 0 0 1-.437 3.008M14.982 7.5a6.96 6.96 0 0 0-1.362-3.675c-.47.258-.995.482-1.565.667.248.92.4 1.938.437 3.008zM11.27 2.461q.266.502.482 1.078a8.4 8.4 0 0 0 1.196-.49 7 7 0 0 0-2.275-1.52c.218.283.418.597.597.932m-.488 1.343a8 8 0 0 0-.395-.872C9.835 1.897 9.17 1.282 8.5 1.077V4.09c.81-.03 1.577-.13 2.282-.287z"/></svg>`,
-    localNet: `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 5a.5.5 0 1 0 0-1 .5.5 0 0 0 0 1M3 4.5a.5.5 0 1 1-1 0 .5.5 0 0 1 1 0m2 7a.5.5 0 1 1-1 0 .5.5 0 0 1 1 0m-2.5.5a.5.5 0 1 0 0-1 .5.5 0 0 0 0 1"/><path d="M2 2a2 2 0 0 0-2 2v1a2 2 0 0 0 2 2h1v2H2a2 2 0 0 0-2 2v1a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-1a2 2 0 0 0-2-2h-1V7h1a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2zm13 2v1a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1m0 7v1a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1v-1a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1m-3-4v2H4V7z"/></svg>`
-};
+const LOCK_SVG = `
+  <svg viewBox="0 0 16 16" width="14" height="14" fill="#18864b">
+    <path d="M8 1a2 2 0 0 1 2 2v4H6V3a2 2 0 0 1 2-2zm3 6V3a3 3 0 0 0-6 0v4a2 2 0 0 0-2 2v5a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2z"/>
+  </svg>
+`;
 
-// Crisp 3:2 Country Flag Vector Library
-const COUNTRY_FLAG_SVGS = {
-    ID: `<svg viewBox="0 0 3 2" width="20" height="14"><rect width="3" height="1" fill="#CE1126"/><rect y="1" width="3" height="1" fill="#FFFFFF"/></svg>`,
-    SG: `<svg viewBox="0 0 3 2" width="20" height="14"><rect width="3" height="1" fill="#EF3340"/><rect y="1" width="3" height="1" fill="#FFFFFF"/><circle cx="0.72" cy="0.5" r="0.3" fill="#FFFFFF"/><circle cx="0.84" cy="0.5" r="0.25" fill="#EF3340"/></svg>`,
-    US: `<svg viewBox="0 0 19 10" width="20" height="14"><rect width="19" height="10" fill="#B22234"/><path d="M0 1.5h19M0 3.5h19M0 5.5h19M0 7.5h19M0 9.2h19" stroke="#FFF" stroke-width="0.8"/><rect width="8" height="5.4" fill="#3C3B6E"/></svg>`,
-    JP: `<svg viewBox="0 0 3 2" width="20" height="14"><rect width="3" height="2" fill="#FFFFFF"/><circle cx="1.5" cy="1" r="0.6" fill="#BC002D"/></svg>`,
-    KR: `<svg viewBox="0 0 3 2" width="20" height="14"><rect width="3" height="2" fill="#FFFFFF"/><circle cx="1.5" cy="1" r="0.52" fill="#CD2E3A"/><path d="M1.5 1a0.26 0.26 0 0 1 0 0.52 0.52 0.52 0 0 1 0-1.04 0.26 0.26 0 0 0 0 0.52" fill="#0047A0"/></svg>`,
-    CN: `<svg viewBox="0 0 3 2" width="20" height="14"><rect width="3" height="2" fill="#DE2910"/><polygon points="0.55,0.22 0.65,0.52 0.96,0.52 0.71,0.7 0.8,1 0.55,0.82 0.3,1 0.39,0.7 0.14,0.52 0.45,0.52" fill="#FFDE00"/></svg>`,
-    HK: `<svg viewBox="0 0 3 2" width="20" height="14"><rect width="3" height="2" fill="#DE2910"/><circle cx="1.5" cy="1" r="0.45" fill="#FFFFFF"/></svg>`,
-    TW: `<svg viewBox="0 0 3 2" width="20" height="14"><rect width="3" height="2" fill="#FE0000"/><rect width="1.5" height="1" fill="#000095"/><circle cx="0.75" cy="0.5" r="0.28" fill="#FFFFFF"/></svg>`,
-    MY: `<svg viewBox="0 0 14 7" width="20" height="14"><rect width="14" height="7" fill="#CC0001"/><path d="M0 1h14M0 2h14M0 3h14M0 4h14M0 5h14M0 6h14" stroke="#FFF" stroke-width="0.5"/><rect width="7" height="4" fill="#010066"/><circle cx="3.1" cy="2" r="1.2" fill="#FFCC00"/><circle cx="3.5" cy="2" r="1.0" fill="#010066"/></svg>`,
-    TH: `<svg viewBox="0 0 3 2" width="20" height="14"><rect width="3" height="2" fill="#A51931"/><rect y="0.33" width="3" height="1.34" fill="#F4F5F8"/><rect y="0.67" width="3" height="0.66" fill="#2D2A4A"/></svg>`,
-    VN: `<svg viewBox="0 0 3 2" width="20" height="14"><rect width="3" height="2" fill="#DA251D"/><polygon points="1.5,0.42 1.65,0.88 2.13,0.88 1.74,1.16 1.89,1.62 1.5,1.34 1.11,1.62 1.26,1.16 0.87,0.88 1.35,0.88" fill="#FFFF00"/></svg>`,
-    PH: `<svg viewBox="0 0 3 2" width="20" height="14"><rect width="3" height="1" fill="#0038A8"/><rect y="1" width="3" height="1" fill="#CE1126"/><polygon points="0,0 1.3,1 0,2" fill="#FFFFFF"/><circle cx="0.45" cy="1" r="0.22" fill="#FCD116"/></svg>`,
-    IN: `<svg viewBox="0 0 3 2" width="20" height="14"><rect width="3" height="0.67" fill="#FF9933"/><rect y="0.67" width="3" height="0.66" fill="#FFFFFF"/><rect y="1.33" width="3" height="0.67" fill="#138808"/><circle cx="1.5" cy="1" r="0.24" fill="none" stroke="#000080" stroke-width="0.06"/></svg>`,
-    AU: `<svg viewBox="0 0 3 2" width="20" height="14"><rect width="3" height="2" fill="#00008B"/><rect width="1.3" height="0.9" fill="#012169"/><path d="M0 0L1.3 0.9M1.3 0L0 0.9" stroke="#FFF" stroke-width="0.18"/><path d="M0.65 0v0.9M0 0.45h1.3" stroke="#E4002B" stroke-width="0.22"/><circle cx="2.2" cy="0.6" r="0.12" fill="#FFF"/><circle cx="2.2" cy="1.45" r="0.12" fill="#FFF"/><circle cx="0.65" cy="1.45" r="0.18" fill="#FFF"/></svg>`,
-    GB: `<svg viewBox="0 0 3 2" width="20" height="14"><rect width="3" height="2" fill="#012169"/><path d="M0 0L3 2M3 0L0 2" stroke="#FFF" stroke-width="0.38"/><path d="M0 0L3 2M3 0L0 2" stroke="#C8102E" stroke-width="0.2"/><path d="M1.5 0v2M0 1h3" stroke="#FFF" stroke-width="0.62"/><path d="M1.5 0v2M0 1h3" stroke="#C8102E" stroke-width="0.36"/></svg>`,
-    DE: `<svg viewBox="0 0 3 2" width="20" height="14"><rect width="3" height="0.67" fill="#000000"/><rect y="0.67" width="3" height="0.66" fill="#DD0000"/><rect y="1.33" width="3" height="0.67" fill="#FFCE00"/></svg>`,
-    NL: `<svg viewBox="0 0 3 2" width="20" height="14"><rect width="3" height="0.67" fill="#AE1C28"/><rect y="0.67" width="3" height="0.66" fill="#FFFFFF"/><rect y="1.33" width="3" height="0.67" fill="#21468B"/></svg>`,
-    FR: `<svg viewBox="0 0 3 2" width="20" height="14"><rect width="1" height="2" fill="#002395"/><rect x="1" width="1" height="2" fill="#FFFFFF"/><rect x="2" width="1" height="2" fill="#ED2939"/></svg>`,
-    IE: `<svg viewBox="0 0 3 2" width="20" height="14"><rect width="1" height="2" fill="#169B62"/><rect x="1" width="1" height="2" fill="#FFFFFF"/><rect x="2" width="1" height="2" fill="#FF883E"/></svg>`,
-    CH: `<svg viewBox="0 0 3 2" width="20" height="14"><rect width="3" height="2" fill="#D52B1E"/><path d="M1.5 0.4v1.2M0.9 1h1.2" stroke="#FFFFFF" stroke-width="0.36"/></svg>`,
-    SE: `<svg viewBox="0 0 3 2" width="20" height="14"><rect width="3" height="2" fill="#006AA7"/><path d="M1 0v2M0 1h3" stroke="#FECC02" stroke-width="0.36"/></svg>`,
-    FI: `<svg viewBox="0 0 3 2" width="20" height="14"><rect width="3" height="2" fill="#FFFFFF"/><path d="M1 0v2M0 1h3" stroke="#003580" stroke-width="0.42"/></svg>`,
-    CA: `<svg viewBox="0 0 3 2" width="20" height="14"><rect width="3" height="2" fill="#FF0000"/><rect x="0.75" width="1.5" height="2" fill="#FFFFFF"/><circle cx="1.5" cy="1" r="0.34" fill="#FF0000"/></svg>`,
-    BR: `<svg viewBox="0 0 3 2" width="20" height="14"><rect width="3" height="2" fill="#009C3B"/><polygon points="1.5,0.22 2.75,1 1.5,1.78 0.25,1" fill="#FFDF00"/><circle cx="1.5" cy="1" r="0.42" fill="#002776"/></svg>`,
-    AE: `<svg viewBox="0 0 3 2" width="20" height="14"><rect width="3" height="0.67" fill="#00732F"/><rect y="0.67" width="3" height="0.66" fill="#FFFFFF"/><rect y="1.33" width="3" height="0.67" fill="#000000"/><rect width="0.75" height="2" fill="#FF0000"/></svg>`
-};
+const GLOBE_SVG = `
+  <svg viewBox="0 0 16 16" width="14" height="14" fill="#18864b">
+    <path d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8zm7.5-6.923c-.67.204-1.335.82-1.887 1.855A7.97 7.97 0 0 0 5.145 4H7.5V1.077zM4.09 4a9.267 9.267 0 0 1 .64-1.539 6.7 6.7 0 0 1 .597-.933A7.025 7.025 0 0 0 2.255 4H4.09zm-.582 3.5c.03-.877.138-1.718.312-2.5H1.674a6.958 6.958 0 0 0-.656 2.5h2.49zM4.847 5a12.5 12.5 0 0 0-.338 2.5H7.5V5H4.847zM8.5 5v2.5h2.99a12.495 12.495 0 0 0-.337-2.5H8.5zM4.51 8.5a12.5 12.5 0 0 0 .337 2.5H7.5V8.5H4.51zm3.99 0V11h2.653c.187-.765.306-1.608.338-2.5H8.5zM5.145 12c.138.386.295.744.468 1.068.552 1.035 1.218 1.65 1.887 1.855V12H5.145zm.182 2.472a6.696 6.696 0 0 1-.597-.933A9.268 9.268 0 0 1 4.09 12H2.255a7.024 7.024 0 0 0 3.072 2.472zM3.82 11a13.652 13.652 0 0 1-.312-2.5h-2.49c.062.89.291 1.733.656 2.5H3.82zm6.853 3.472A7.024 7.024 0 0 0 13.745 12H11.91a9.27 9.27 0 0 1-.64 1.539 6.688 6.688 0 0 1-.597.933zM8.5 12v2.923c.67-.204 1.335-.82 1.887-1.855.173-.324.33-.682.468-1.068H8.5zm3.68-1h2.146c.365-.767.594-1.61.656-2.5h-2.49a13.65 13.65 0 0 1-.312 2.5zm2.802-3.5a6.959 6.959 0 0 0-.656-2.5H12.18c.174.782.282 1.623.312 2.5h2.49zM11.27 2.461c.247.464.462.98.64 1.539h1.835a7.024 7.024 0 0 0-3.072-2.472c.218.284.418.598.597.933zM10.855 4a7.966 7.966 0 0 0-.468-1.068C9.835 1.897 9.17 1.282 8.5 1.077V4h2.355z"/>
+  </svg>
+`;
 
-function renderRegionVisual(countryCode) {
-    const code = (countryCode || "").toUpperCase();
-    if (COUNTRY_FLAG_SVGS[code]) {
-        return `<span class="flag-badge" title="Region: ${code}">${COUNTRY_FLAG_SVGS[code]}</span>`;
+function getCountryFlagSVG(code) {
+    const cc = (code || "GLB").toUpperCase();
+    if (cc === "ID") {
+        return `<svg class="flag-svg" viewBox="0 0 3 2" width="18" height="12"><rect width="3" height="1" fill="#ce1126"/><rect y="1" width="3" height="1" fill="#ffffff"/></svg>`;
     }
-    if (code === "LOC") {
-        return `<span class="region-icon" title="Local Network">${BI_ICONS.localNet}</span>`;
+    if (cc === "US") {
+        return `<svg class="flag-svg" viewBox="0 0 3 2" width="18" height="12"><rect width="3" height="2" fill="#b22234"/><rect y="0.3" width="3" height="0.25" fill="#fff"/><rect y="0.8" width="3" height="0.25" fill="#fff"/><rect y="1.3" width="3" height="0.25" fill="#fff"/><rect y="1.8" width="3" height="0.2" fill="#fff"/><rect width="1.3" height="1.1" fill="#3c3b6e"/></svg>`;
     }
-    return `<span class="region-icon" title="Global / CDN">${BI_ICONS.globe}</span>`;
-}
-
-async function loadLocalTrackerDB() {
-    try {
-        const res = await fetch(chrome.runtime.getURL("data/trackers.json"));
-        localTrackerDB = await res.json();
-    } catch (_) { }
+    if (cc === "SG") {
+        return `<svg class="flag-svg" viewBox="0 0 3 2" width="18" height="12"><rect width="3" height="1" fill="#ef3340"/><rect y="1" width="3" height="1" fill="#ffffff"/><circle cx="0.7" cy="0.5" r="0.28" fill="#ffffff"/><circle cx="0.82" cy="0.5" r="0.24" fill="#ef3340"/></svg>`;
+    }
+    if (cc === "JP") {
+        return `<svg class="flag-svg" viewBox="0 0 3 2" width="18" height="12"><rect width="3" height="2" fill="#ffffff"/><circle cx="1.5" cy="1" r="0.55" fill="#bc002d"/></svg>`;
+    }
+    if (cc === "DE") {
+        return `<svg class="flag-svg" viewBox="0 0 3 2" width="18" height="12"><rect width="3" height="0.67" fill="#000000"/><rect y="0.67" width="3" height="0.67" fill="#dd0000"/><rect y="1.34" width="3" height="0.66" fill="#ffce00"/></svg>`;
+    }
+    if (cc === "GB") {
+        return `<svg class="flag-svg" viewBox="0 0 3 2" width="18" height="12"><rect width="3" height="2" fill="#012169"/><path d="M0,0 L3,2 M3,0 L0,2" stroke="#fff" stroke-width="0.35"/><path d="M1.5,0 V2 M0,1 H3" stroke="#fff" stroke-width="0.55"/><path d="M1.5,0 V2 M0,1 H3" stroke="#c8102e" stroke-width="0.32"/></svg>`;
+    }
+    return `<svg class="flag-svg" viewBox="0 0 16 16" width="16" height="16" fill="#706659"><path d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8zm7.5-6.923c-.67.204-1.335.82-1.887 1.855A7.97 7.97 0 0 0 5.145 4H7.5V1.077zM4.09 4a9.267 9.267 0 0 1 .64-1.539 6.7 6.7 0 0 1 .597-.933A7.025 7.025 0 0 0 2.255 4H4.09zm-.582 3.5c.03-.877.138-1.718.312-2.5H1.674a6.958 6.958 0 0 0-.656 2.5h2.49zM4.847 5a12.5 12.5 0 0 0-.338 2.5H7.5V5H4.847zM8.5 5v2.5h2.99a12.495 12.495 0 0 0-.337-2.5H8.5zM4.51 8.5a12.5 12.5 0 0 0 .337 2.5H7.5V8.5H4.51zm3.99 0V11h2.653c.187-.765.306-1.608.338-2.5H8.5zM5.145 12c.138.386.295.744.468 1.068.552 1.035 1.218 1.65 1.887 1.855V12H5.145zm.182 2.472a6.696 6.696 0 0 1-.597-.933A9.268 9.268 0 0 1 4.09 12H2.255a7.024 7.024 0 0 0 3.072 2.472zM3.82 11a13.652 13.652 0 0 1-.312-2.5h-2.49c.062.89.291 1.733.656 2.5H3.82zm6.853 3.472A7.024 7.024 0 0 0 13.745 12H11.91a9.27 9.27 0 0 1-.64 1.539 6.688 6.688 0 0 1-.597.933zM8.5 12v2.923c.67-.204 1.335-.82 1.887-1.855.173-.324.33-.682.468-1.068H8.5zm3.68-1h2.146c.365-.767.594-1.61.656-2.5h-2.49a13.65 13.65 0 0 1-.312 2.5zm2.802-3.5a6.959 6.959 0 0 0-.656-2.5H12.18c.174.782.282 1.623.312 2.5h2.49zM11.27 2.461c.247.464.462.98.64 1.539h1.835a7.024 7.024 0 0 0-3.072-2.472c.218.284.418.598.597.933zM10.855 4a7.966 7.966 0 0 0-.468-1.068C9.835 1.897 9.17 1.282 8.5 1.077V4h2.355z"/></svg>`;
 }
 
 function getRootDomain(hostname) {
-    if (!hostname) return "";
-    const parts = hostname.split(".");
-    if (parts.length <= 2) return hostname;
+    const clean = (hostname || "").toLowerCase().replace(/^www\./, "");
+    const parts = clean.split(".");
+    if (parts.length <= 2) return clean;
+    const sld = parts[parts.length - 2];
+    if (["co", "go", "or", "ac", "sch", "net", "web", "my"].includes(sld) && parts.length >= 3) {
+        return parts.slice(-3).join(".");
+    }
     return parts.slice(-2).join(".");
 }
 
-function classifyHost(hostname) {
-    const root = getRootDomain(hostname);
-    return localTrackerDB.domains[hostname] || localTrackerDB.domains[root] || null;
+function setLabelPill(id, text, level) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.textContent = text;
+    el.className = `label-val ${level}`;
 }
 
-// 1. Register ALL UI Event Listeners IMMEDIATELY
-document.getElementById("btn-theme").addEventListener("click", async () => {
-    const current = document.documentElement.getAttribute("data-theme") || "light";
-    const next = current === "dark" ? "light" : "dark";
-    document.documentElement.setAttribute("data-theme", next);
-    document.getElementById("btn-theme").innerHTML = next === "dark" ? BI_ICONS.sun : BI_ICONS.moon;
-    if (currentReport) {
-        renderNetworkViews(
-            Object.values(currentReport.state.requests || {}),
-            currentReport.blockedDomains || []
-        );
+function computePrivacyScore(state, cookieCount) {
+    let score = 100;
+    const headers = state.headers || {};
+    const requests = Object.values(state.requests || {});
+    const trackerCount = requests.filter((r) => r.isTracker).length;
+    const thirdPartyCount = requests.filter((r) => !r.isFirstParty).length;
+
+    if (!headers.isHttps) score -= 25;
+    if (!headers.hsts) score -= 2;
+    if (!headers.csp) score -= 2;
+    if (!headers.xFrame) score -= 1;
+
+    score -= Math.min(35, trackerCount * 7);
+    if (thirdPartyCount > 5) {
+        score -= Math.min(10, thirdPartyCount - 5);
     }
+    if (cookieCount > 15) {
+        score -= Math.min(10, Math.floor((cookieCount - 15) / 3));
+    }
+
+    const dom = state.domSignals || {};
+    if ((dom.hiddenPixels || 0) > 0) {
+        score -= Math.min(10, dom.hiddenPixels * 3);
+    }
+
+    const fp = dom.fingerprinting || { totalVectors: 0 };
+    if (fp.totalVectors > 0) {
+        score -= Math.min(18, fp.totalVectors * 6);
+    }
+
+    const dp = dom.darkPatterns || { preTickedCheckboxes: 0, formSniffRisk: false };
+    if (dp.preTickedCheckboxes > 0) {
+        score -= Math.min(10, dp.preTickedCheckboxes * 4);
+    }
+    if (dp.formSniffRisk) {
+        score -= 10;
+    }
+
+    const phishing = dom.phishing || { level: "safe", riskScore: 0 };
+    if (phishing.level === "danger") {
+        score = Math.min(score - 60, 25);
+    } else if (phishing.level === "caution") {
+        score = Math.min(score - 25, 59);
+    }
+
+    score = Math.max(0, Math.min(100, Math.round(score)));
+    let grade = "A";
+    if (score >= 85) grade = "A";
+    else if (score >= 70) grade = "B";
+    else if (score >= 55) grade = "C";
+    else if (score >= 40) grade = "D";
+    else grade = "F";
+
+    return { score, grade };
+}
+
+async function scanPageFallback(tabId) {
     try {
-        await chrome.storage.local.set({ theme: next });
-    } catch (_) { }
-});
-
-document.querySelectorAll(".tab-btn").forEach((btn) => {
-    btn.addEventListener("click", () => {
-        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
-        document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
-        btn.classList.add("active");
-        const target = document.getElementById(`tab-${btn.dataset.tab}`);
-        if (target) target.classList.add("active");
-    });
-});
-
-// List vs Route Map Toggle
-document.getElementById("btn-view-list").addEventListener("click", () => {
-    networkViewMode = "list";
-    document.getElementById("btn-view-list").classList.add("active");
-    document.getElementById("btn-view-map").classList.remove("active");
-    if (currentReport) {
-        renderNetworkViews(
-            Object.values(currentReport.state.requests || {}),
-            currentReport.blockedDomains || []
-        );
-    }
-});
-
-document.getElementById("btn-view-map").addEventListener("click", () => {
-    networkViewMode = "map";
-    document.getElementById("btn-view-map").classList.add("active");
-    document.getElementById("btn-view-list").classList.remove("active");
-    if (currentReport) {
-        renderNetworkViews(
-            Object.values(currentReport.state.requests || {}),
-            currentReport.blockedDomains || []
-        );
-    }
-});
-
-document.getElementById("filter-trackers-only").addEventListener("change", () => {
-    if (currentReport) {
-        renderNetworkViews(
-            Object.values(currentReport.state.requests || {}),
-            currentReport.blockedDomains || []
-        );
-    }
-});
-
-// Export Audit Report (.json)
-document.getElementById("btn-export").addEventListener("click", () => {
-    if (!currentReport) return;
-    const { state, cookiesCount, blockedDomains, whitelist } = currentReport;
-    const host = state.mainHost || "unknown-site";
-    const dateStr = new Date().toISOString().slice(0, 10);
-
-    const exportPayload = {
-        tool: "NYSM — Now You Snoop Me",
-        version: "1.2.0",
-        exportedAt: new Date().toISOString(),
-        target: {
-            url: state.mainUrl,
-            host,
-            isTrustedWhitelisted: (whitelist || []).includes(host)
-        },
-        privacyAudit: {
-            grade: state.grade,
-            score: state.score,
-            securityHeaders: state.headers,
-            cookiesCount,
-            domSignals: state.domSignals
-        },
-        networkConnections: Object.values(state.requests || {}),
-        activeBlocklist: (blockedDomains || []).map((r) => r.replace(/^\|\|/, "").replace(/\^$/, "")),
-        trustedSites: whitelist || []
-    };
-
-    const blob = new Blob([JSON.stringify(exportPayload, null, 2)], { type: "application/json" });
-    const blobUrl = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = blobUrl;
-    a.download = `nysm-audit-${host}-${dateStr}.json`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
-});
-
-document.getElementById("btn-refresh").addEventListener("click", async () => {
-    const btn = document.getElementById("btn-refresh");
-    btn.classList.add("is-spinning");
-    if (activeTab?.id && activeTab?.url?.startsWith("http")) {
-        await chrome.tabs.reload(activeTab.id);
-        setTimeout(async () => {
-            await loadActiveTabReport();
-            btn.classList.remove("is-spinning");
-        }, 1200);
-    } else {
-        await loadActiveTabReport();
-        btn.classList.remove("is-spinning");
-    }
-});
-
-document.getElementById("btn-toggle-trust").addEventListener("click", async () => {
-    const host = currentReport?.state?.mainHost;
-    if (!host) return;
-    await toggleWhitelistDomain(host);
-    await loadActiveTabReport();
-});
-
-document.body.addEventListener("click", async (e) => {
-    const targetBtn = e.target.closest("[data-block], [data-unblock], [data-untrust]");
-    if (!targetBtn) return;
-
-    const blockDomain = targetBtn.dataset.block || targetBtn.dataset.unblock;
-    if (blockDomain) {
-        targetBtn.disabled = true;
-        try {
-            await toggleBlockRuleDirect(blockDomain);
-            await loadActiveTabReport();
-        } finally {
-            targetBtn.disabled = false;
-        }
-        return;
-    }
-
-    const untrustDomain = targetBtn.dataset.untrust;
-    if (untrustDomain) {
-        targetBtn.disabled = true;
-        try {
-            await toggleWhitelistDomain(untrustDomain);
-            await loadActiveTabReport();
-        } finally {
-            targetBtn.disabled = false;
-        }
-    }
-});
-
-document.getElementById("btn-block-all-trackers").addEventListener("click", async () => {
-    if (!currentReport) return;
-    const btn = document.getElementById("btn-block-all-trackers");
-    btn.textContent = "Blocking...";
-
-    const requests = Object.values(currentReport.state.requests || {});
-    const trackerRoots = [
-        ...new Set(
-            requests
-                .filter((r) => r.isThirdParty && r.tracker && r.tracker.category !== "CDN / Infra")
-                .map((r) => r.rootDomain)
-        )
-    ];
-
-    for (const domain of trackerRoots) {
-        if (!(currentReport.blockedDomains || []).includes(`||${domain}^`)) {
-            await toggleBlockRuleDirect(domain);
-        }
-    }
-    await loadActiveTabReport();
-    btn.textContent = "Block All";
-});
-
-document.getElementById("btn-nuke-site").addEventListener("click", async () => {
-    if (!activeTab?.url || !activeTab.url.startsWith("http")) return;
-    const btn = document.getElementById("btn-nuke-site");
-    btn.textContent = "Wiping...";
-
-    try {
-        const cookies = await chrome.cookies.getAll({ url: activeTab.url });
-        await Promise.all(
-            cookies.map((c) => {
-                const protocol = c.secure ? "https:" : "http:";
-                const cleanDomain = c.domain.startsWith(".") ? c.domain.slice(1) : c.domain;
-                return chrome.cookies.remove({ url: `${protocol}//${cleanDomain}${c.path}`, name: c.name });
-            })
-        );
-    } catch (_) { }
-
-    try {
-        await chrome.scripting.executeScript({
-            target: { tabId: activeTab.id },
+        const results = await chrome.scripting.executeScript({
+            target: { tabId },
             func: () => {
-                localStorage.clear();
-                sessionStorage.clear();
-            }
-        });
-    } catch (_) { }
+                const resEntries = performance.getEntriesByType("resource") || [];
+                const hosts = new Set();
+                resEntries.forEach((entry) => {
+                    try {
+                        const h = new URL(entry.name).hostname;
+                        if (h) hosts.add(h);
+                    } catch { }
+                });
 
-    btn.textContent = "Nuked";
-    await loadActiveTabReport();
-    setTimeout(() => {
-        btn.textContent = "Nuke Data";
-    }, 1500);
-});
-
-async function toggleWhitelistDomain(domain) {
-    const { whitelist = [] } = await chrome.storage.local.get("whitelist");
-    const exists = whitelist.includes(domain);
-    const nextList = exists ? whitelist.filter((d) => d !== domain) : [...whitelist, domain];
-    await chrome.storage.local.set({ whitelist: nextList });
-
-    const existingRules = await chrome.declarativeNetRequest.getDynamicRules();
-    if (existingRules.length > 0) {
-        const updatedRules = existingRules.map((rule) => {
-            const condition = { ...rule.condition };
-            if (nextList.length > 0) {
-                condition.excludedInitiatorDomains = nextList;
-            } else {
-                delete condition.excludedInitiatorDomains;
-            }
-            return {
-                id: rule.id,
-                priority: rule.priority,
-                action: rule.action,
-                condition
-            };
-        });
-
-        await chrome.declarativeNetRequest.updateDynamicRules({
-            removeRuleIds: existingRules.map((r) => r.id),
-            addRules: updatedRules
-        });
-    }
-}
-
-async function toggleBlockRuleDirect(domain) {
-    const { whitelist = [] } = await chrome.storage.local.get("whitelist");
-    const existingRules = await chrome.declarativeNetRequest.getDynamicRules();
-    const found = existingRules.find((r) => r.condition.urlFilter === `||${domain}^`);
-
-    if (found) {
-        await chrome.declarativeNetRequest.updateDynamicRules({
-            removeRuleIds: [found.id]
-        });
-    } else {
-        const nextId = existingRules.length > 0 ? Math.max(...existingRules.map((r) => r.id)) + 1 : 1;
-        const condition = {
-            urlFilter: `||${domain}^`,
-            resourceTypes: ["script", "xmlhttprequest", "image", "sub_frame", "ping"]
-        };
-        if (whitelist.length > 0) {
-            condition.excludedInitiatorDomains = whitelist;
-        }
-
-        await chrome.declarativeNetRequest.updateDynamicRules({
-            addRules: [
-                {
-                    id: nextId,
-                    priority: 1,
-                    action: { type: "block" },
-                    condition
-                }
-            ]
-        });
-    }
-}
-
-async function scanPageFallback(tab) {
-    if (!tab?.id || !tab?.url || !tab.url.startsWith("http")) return null;
-    try {
-        const [injection] = await chrome.scripting.executeScript({
-            target: { tabId: tab.id },
-            func: () => {
-                const resources = performance.getEntriesByType("resource").map((r) => r.name);
                 let hiddenPixels = 0;
                 document.querySelectorAll("img").forEach((img) => {
-                    const w = img.naturalWidth || img.width || parseInt(img.getAttribute("width"), 10);
-                    const h = img.naturalHeight || img.height || parseInt(img.getAttribute("height"), 10);
-                    if (w === 1 && h === 1 && (img.src || "").startsWith("http")) hiddenPixels++;
-                });
-                let localStorageKeys = 0;
-                let sessionStorageKeys = 0;
-                try {
-                    localStorageKeys = localStorage.length;
-                    sessionStorageKeys = sessionStorage.length;
-                } catch (_) { }
-
-                let preTickedCheckboxes = 0;
-                const consentKeywords = /(newsletter|promo|marketing|offer|subscribe|partner|third.?party|consent|agree|terms|privacy|update|berita|langganan|setuju)/i;
-                document.querySelectorAll('input[type="checkbox"]:checked').forEach((cb) => {
-                    const id = cb.id || "";
-                    const name = cb.name || "";
-                    const labelEl = id ? document.querySelector(`label[for="${CSS.escape(id)}"]`) : cb.closest("label");
-                    const contextText = `${id} ${name} ${labelEl ? labelEl.textContent : ""} ${cb.parentElement ? cb.parentElement.textContent.slice(0, 140) : ""}`;
-                    if (consentKeywords.test(contextText)) preTickedCheckboxes++;
+                    const w = img.naturalWidth || img.width || 0;
+                    const h = img.naturalHeight || img.height || 0;
+                    if (w <= 2 && h <= 2 && (w > 0 || h > 0)) hiddenPixels += 1;
                 });
 
-                const sensitiveInputs = document.querySelectorAll(
-                    'input[type="email"], input[type="password"], input[type="tel"], input[name*="email" i], input[name*="user" i], input[name*="pass" i], input[name*="card" i]'
-                );
-                const replayPatterns = /(hotjar|fullstory|clarity\.ms|logrocket|mouseflow|smartlook|heap-|mixpanel)/i;
-                const scriptSrcs = Array.from(document.querySelectorAll("script[src]")).map((s) => s.src);
-                const hasSessionReplay = scriptSrcs.some((src) => replayPatterns.test(src));
-                let inlineSniffedInputs = 0;
-                sensitiveInputs.forEach((inp) => {
-                    if (inp.hasAttribute("oninput") || inp.hasAttribute("onkeydown") || inp.hasAttribute("onkeyup")) {
-                        inlineSniffedInputs++;
-                    }
-                });
+                let localKeys = 0;
+                let sessionKeys = 0;
+                try { localKeys = localStorage.length; } catch { }
+                try { sessionKeys = sessionStorage.length; } catch { }
 
                 return {
-                    resources,
+                    hosts: Array.from(hosts),
                     hiddenPixels,
-                    localStorageKeys,
-                    sessionStorageKeys,
-                    darkPatterns: {
-                        preTickedCheckboxes,
-                        sensitiveInputCount: sensitiveInputs.length,
-                        formSniffRisk: sensitiveInputs.length > 0 && (hasSessionReplay || inlineSniffedInputs > 0),
-                        hasSessionReplay
-                    }
+                    localStorageKeys: localKeys,
+                    sessionStorageKeys: sessionKeys,
+                    liveSignals: window.__NYSM_DOM_SIGNALS__ || null
                 };
             }
         });
-        return injection?.result || null;
-    } catch (_) {
+        return results?.[0]?.result || null;
+    } catch {
         return null;
     }
 }
 
-function buildVerdict(state, trackersCount, regionsCount, isTrusted) {
-    if (!state.mainUrl || !state.mainUrl.startsWith("http")) {
-        return {
-            pill: "Internal Browser Page",
-            text: "Open any website (http/https) to inspect its routes, trackers, and cookies."
-        };
-    }
-    if (isTrusted) {
-        return {
-            pill: "Trusted Site (Shield Paused)",
-            text: `Blocking rules are paused for ${state.mainHost}. ${trackersCount} tracker(s) observed.`
-        };
-    }
-    if (state.grade === "A") {
-        return {
-            pill: "Minimal Surveillance",
-            text: `Clean footprint. ${trackersCount} tracker(s) detected across ${regionsCount || 1} server region(s).`
-        };
-    }
-    if (state.grade === "B" || state.grade === "C") {
-        return {
-            pill: "Moderate Tracking",
-            text: `Connects to ${trackersCount} third-party tracker(s). Inspect Network X-Ray to block.`
-        };
-    }
-    return {
-        pill: "Heavy Profiling Risk",
-        text: `High exposure: ${trackersCount} tracker(s) active. Consider blocking trackers or nuking cookies.`
-    };
-}
-
-function renderReport(report) {
-    currentReport = report;
-    const { state, cookiesCount = 0, blockedDomains = [], whitelist = [] } = report;
-    const requests = Object.values(state.requests || {});
-    const trackers = requests.filter((r) => r.tracker && r.tracker.category !== "CDN / Infra");
-    const regions = new Set(requests.map((r) => r.geo?.country).filter((c) => c && c !== "??" && c !== "GLB"));
-
-    let fallbackHost = "Browser Page";
-    try {
-        if (activeTab?.url) fallbackHost = new URL(activeTab.url).hostname || "Browser Page";
-    } catch (_) { }
-
-    const displayHost = state.mainHost || fallbackHost;
-    const isWebPage = Boolean(state.mainUrl && state.mainUrl.startsWith("http"));
-    const isHttps = Boolean(state.headers?.isHttps || (activeTab?.url || "").startsWith("https://"));
-    const isTrusted = whitelist.includes(displayHost);
-
-    const domainEl = document.getElementById("active-domain");
-    domainEl.textContent = displayHost;
-    domainEl.title = state.mainUrl || displayHost;
-
-    const targetIconEl = document.getElementById("target-icon");
-    const matchPillEl = document.getElementById("target-match-pill");
-    if (!isWebPage) {
-        targetIconEl.innerHTML = BI_ICONS.globe;
-        targetIconEl.className = "target-icon";
-        matchPillEl.textContent = "SYSTEM TAB";
-        matchPillEl.className = "match-pill is-internal";
-    } else {
-        targetIconEl.innerHTML = isHttps ? BI_ICONS.lockFill : BI_ICONS.unlockFill;
-        targetIconEl.className = isHttps ? "target-icon" : "target-icon is-unsecure";
-        matchPillEl.textContent = "AUDITING TAB";
-        matchPillEl.className = "match-pill";
-    }
-
-    document.getElementById("nuke-domain-label").textContent = displayHost;
-    document.getElementById("trust-domain-label").textContent = displayHost;
-
-    const trustBtn = document.getElementById("btn-toggle-trust");
-    trustBtn.innerHTML = isTrusted ? `${BI_ICONS.shieldCheck} Trusted` : "Trust Site";
-    trustBtn.className = isTrusted ? "btn btn-trusted" : "btn btn-secondary";
-
-    const gradeCircle = document.getElementById("grade-circle");
-    gradeCircle.className = `grade-circle grade-${state.grade || "A"}`;
-    document.getElementById("grade-letter").textContent = state.grade || "A";
-    document.getElementById("grade-score").textContent = `${state.score ?? 100}/100`;
-
-    const verdict = buildVerdict(state, trackers.length, regions.size, isTrusted);
-    document.getElementById("verdict-badge").textContent = verdict.pill;
-    document.getElementById("verdict-summary").textContent = verdict.text;
-
-    // Quick Stats
-    document.getElementById("stat-connections").textContent = requests.length;
-    document.getElementById("stat-trackers").textContent = trackers.length;
-    document.getElementById("stat-cookies").textContent = cookiesCount;
-    document.getElementById("stat-countries").textContent = regions.size || (requests.length > 0 ? 1 : 0);
-
-    // Tab 1: Security Headers
-    const h = state.headers || { isHttps };
-    const headerRows = [
-        { label: "HTTPS Encryption", ok: h.isHttps, okText: "TLS Active", badText: "Unencrypted HTTP" },
-        { label: "HSTS (Strict-Transport)", ok: h.hsts, okText: "Enforced", badText: "Not Detected" },
-        { label: "CSP (Content-Security-Policy)", ok: h.csp, okText: "Configured", badText: "Not Detected" },
-        { label: "Clickjacking Guard (X-Frame)", ok: h.xFrame, okText: "Protected", badText: "Not Detected" }
-    ];
-
-    document.getElementById("headers-list").innerHTML = headerRows
-        .map(
-            (item) => `
-      <div class="check-item">
-        <span>${item.label}</span>
-        <span class="tag ${item.ok ? "tag-ok" : "tag-warn"}">${item.ok ? item.okText : item.badText}</span>
-      </div>`
-        )
-        .join("");
-
-    // Tab 1: Fingerprinting & Dark Pattern Traps
+function renderNutritionLabel(state, cookieCount) {
+    const headers = state.headers || {};
     const dom = state.domSignals || {};
-    const fp = dom.fingerprinting || { canvas: 0, webgl: 0, audio: 0 };
+
+    if (headers.isHttps) {
+        setLabelPill("val-https", "TLS Active", "safe");
+    } else {
+        setLabelPill("val-https", "Unencrypted HTTP", "danger");
+    }
+
+    setLabelPill("val-hsts", headers.hsts ? "Enabled" : "Not Detected", headers.hsts ? "safe" : "warn");
+    setLabelPill("val-csp", headers.csp ? "Active Policy" : "Not Detected", headers.csp ? "safe" : "warn");
+    setLabelPill("val-xframe", headers.xFrame ? "Protected" : "Not Detected", headers.xFrame ? "safe" : "warn");
+
+    const phishing = dom.phishing || { level: "safe", reasons: [] };
+    if (phishing.level === "danger") {
+        const reason = phishing.reasons?.[0] || "Phishing Risk";
+        setLabelPill("val-phishing", `Alert: ${reason}`, "danger");
+    } else if (phishing.level === "caution") {
+        setLabelPill("val-phishing", "Caution: Unverified Brand", "warn");
+    } else {
+        setLabelPill("val-phishing", "Verified Safe", "safe");
+    }
+
+    const fp = dom.fingerprinting || { canvas: 0, webgl: 0, audio: 0, totalVectors: 0 };
+    if (fp.totalVectors > 0) {
+        const vecs = [];
+        if (fp.canvas > 0) vecs.push("Canvas");
+        if (fp.webgl > 0) vecs.push("WebGL");
+        if (fp.audio > 0) vecs.push("Audio");
+        setLabelPill("val-fp", `${vecs.join(" + ")} Probe`, "danger");
+    } else {
+        setLabelPill("val-fp", "None Detected", "safe");
+    }
+
     const dp = dom.darkPatterns || { preTickedCheckboxes: 0, formSniffRisk: false };
-
-    const fpDetectedLabels = [];
-    if (fp.canvas > 0) fpDetectedLabels.push("Canvas");
-    if (fp.webgl > 0) fpDetectedLabels.push("WebGL");
-    if (fp.audio > 0) fpDetectedLabels.push("Audio");
-
-    const trapRows = [
-        {
-            label: "Device Fingerprinting Probe",
-            status: fpDetectedLabels.length > 0 ? "tag-bad" : "tag-ok",
-            value: fpDetectedLabels.length > 0 ? `${fpDetectedLabels.join(" + ")} Hooked` : "None Detected"
-        },
-        {
-            label: "Pre-Ticked Consent Boxes",
-            status: dp.preTickedCheckboxes > 0 ? "tag-warn" : "tag-ok",
-            value: dp.preTickedCheckboxes > 0 ? `${dp.preTickedCheckboxes} Dark Pattern` : "Clean Forms"
-        },
-        {
-            label: "Form Input / Replay Sniffer",
-            status: dp.formSniffRisk ? "tag-bad" : "tag-ok",
-            value: dp.formSniffRisk ? "Input Monitored" : "No Live Sniffing"
-        }
-    ];
-
-    document.getElementById("traps-list").innerHTML = trapRows
-        .map(
-            (item) => `
-      <div class="check-item">
-        <span>${item.label}</span>
-        <span class="tag ${item.status}">${item.value}</span>
-      </div>`
-        )
-        .join("");
-
-    // Tab 1: DOM Signals
-    const domRows = [
-        {
-            label: "Active Site Cookies",
-            status: cookiesCount > 10 ? "tag-warn" : "tag-ok",
-            value: `${cookiesCount} cookie(s)`
-        },
-        {
-            label: "Local / Session Storage",
-            status: (dom.localStorageKeys || 0) > 15 ? "tag-warn" : "tag-ok",
-            value: `${dom.localStorageKeys || 0} local / ${dom.sessionStorageKeys || 0} session`
-        },
-        {
-            label: "Hidden 1x1 Tracking Pixels",
-            status: (dom.hiddenPixels || 0) > 0 ? "tag-bad" : "tag-ok",
-            value: dom.hiddenPixels > 0 ? `${dom.hiddenPixels} detected` : "None detected"
-        }
-    ];
-
-    document.getElementById("dom-signals-list").innerHTML = domRows
-        .map(
-            (item) => `
-      <div class="check-item">
-        <span>${item.label}</span>
-        <span class="tag ${item.status}">${item.value}</span>
-      </div>`
-        )
-        .join("");
-
-    // Tab 2: Network X-Ray (List + Route Map)
-    renderNetworkViews(requests, blockedDomains);
-
-    // Tab 3: Whitelist
-    document.getElementById("whitelist-count").textContent = whitelist.length;
-    const whitelistEl = document.getElementById("whitelist-list");
-    if (whitelist.length === 0) {
-        whitelistEl.innerHTML = `<div class="empty-state">No trusted sites whitelisted yet.</div>`;
+    if (dp.preTickedCheckboxes > 0) {
+        setLabelPill("val-preticked", `${dp.preTickedCheckboxes} Pre-Ticked Box(es)`, "warn");
     } else {
-        whitelistEl.innerHTML = whitelist
-            .map(
-                (site) => `
-        <div class="net-card">
-          <div class="net-main">
-            <div class="net-host">
-              <span class="region-icon" style="color: var(--ok);">${BI_ICONS.shieldCheck}</span>
-              <span class="net-host-text">${site}</span>
-            </div>
-            <div class="net-meta">Shield paused on this domain</div>
-          </div>
-          <button type="button" class="btn-mini" data-untrust="${site}">Remove</button>
-        </div>`
-            )
-            .join("");
+        setLabelPill("val-preticked", "Clean Forms", "safe");
     }
 
-    // Tab 3: Active Blocklist
-    document.getElementById("blocked-count").textContent = blockedDomains.length;
-    const blockedEl = document.getElementById("blocked-list");
-    if (blockedDomains.length === 0) {
-        blockedEl.innerHTML = `<div class="empty-state">No custom domain blocks active yet.</div>`;
+    if (dp.formSniffRisk) {
+        setLabelPill("val-formsniff", "Replay / Key Hook Active", "danger");
     } else {
-        blockedEl.innerHTML = blockedDomains
-            .map((rule) => {
-                const cleanDomain = rule.replace(/^\|\|/, "").replace(/\^$/, "");
-                return `
-          <div class="net-card">
-            <div class="net-main">
-              <div class="net-host"><span class="net-host-text">${cleanDomain}</span></div>
-              <div class="net-meta">Blocked via DNR (except trusted sites)</div>
-            </div>
-            <button type="button" class="btn-mini is-blocked" data-unblock="${cleanDomain}">Unblock</button>
-          </div>`;
-            })
-            .join("");
-    }
-}
-
-function renderNetworkViews(requests, blockedDomains) {
-    const trackersOnly = document.getElementById("filter-trackers-only").checked;
-    const filtered = requests
-        .filter((r) => !trackersOnly || (r.tracker && r.tracker.category !== "CDN / Infra"))
-        .sort((a, b) => (b.tracker ? 1 : 0) - (a.tracker ? 1 : 0));
-
-    const mapWrap = document.getElementById("network-map-wrap");
-    const listEl = document.getElementById("network-list");
-
-    if (networkViewMode === "map") {
-        mapWrap.hidden = false;
-        renderRouteMapSVG(filtered);
-    } else {
-        mapWrap.hidden = true;
+        setLabelPill("val-formsniff", "No Live Sniffing", "safe");
     }
 
-    if (filtered.length === 0) {
-        listEl.innerHTML = `<div class="empty-state">No external requests captured yet. Click reload to scan tab.</div>`;
-        return;
-    }
+    setLabelPill(
+        "val-cookies",
+        `${cookieCount} cookie(s)`,
+        cookieCount > 15 ? "warn" : "safe"
+    );
 
-    listEl.innerHTML = filtered
-        .map((req) => {
-            const isBlocked = blockedDomains.includes(`||${req.rootDomain}^`);
-            const regionVisual = renderRegionVisual(req.geo?.country);
-            const badge = req.tracker
-                ? `<span class="tag ${req.tracker.category === "CDN / Infra" ? "tag-ok" : "tag-bad"}">${req.tracker.owner} • ${req.tracker.category}</span>`
-                : `<span class="tag tag-warn">${req.isThirdParty ? "3rd-Party" : "1st-Party"}</span>`;
+    const lKeys = dom.localStorageKeys || 0;
+    const sKeys = dom.sessionStorageKeys || 0;
+    setLabelPill(
+        "val-storage",
+        `${lKeys} local / ${sKeys} session`,
+        lKeys > 20 ? "warn" : "safe"
+    );
 
-            return `
-        <div class="net-card">
-          <div class="net-main">
-            <div class="net-host">
-              ${regionVisual}
-              <span class="net-host-text">${req.host}</span>
-            </div>
-            <div class="net-meta">
-              IP: ${req.ip || "Browser Cache"} • ${req.geo?.org || "External Host"} (${req.count} req)
-            </div>
-            <div style="margin-top:5px;">${badge}</div>
-          </div>
-          ${req.isThirdParty
-                    ? `<button type="button" class="btn-mini ${isBlocked ? "is-blocked" : ""}" data-block="${req.rootDomain}">
-                  ${isBlocked ? "Blocked" : "Block"}
-                 </button>`
-                    : ""
-                }
-        </div>`;
-        })
-        .join("");
+    const pixels = dom.hiddenPixels || 0;
+    setLabelPill(
+        "val-pixels",
+        pixels > 0 ? `${pixels} pixel(s) found` : "None detected",
+        pixels > 0 ? "danger" : "safe"
+    );
 }
 
 function renderRouteMapSVG(filteredRequests) {
@@ -694,90 +240,233 @@ function renderRouteMapSVG(filteredRequests) {
         if (destinations.length >= 7) break;
     }
 
-    let edgesMarkup = "";
-    let nodesMarkup = "";
+    if (destinations.length === 0) {
+        svg.innerHTML = `
+      <circle cx="70" cy="110" r="18" fill="#1d63dc" />
+      <text x="70" y="113" text-anchor="middle" fill="#fff" font-size="9" font-weight="700">YOU</text>
+      <text x="70" y="140" text-anchor="middle" fill="${mutedColor}" font-size="9">Browser</text>
+      <line x1="90" y1="110" x2="185" y2="110" stroke="#18864b" stroke-width="2" stroke-dasharray="4 4" />
+      <circle cx="205" cy="110" r="20" fill="#0d8a72" />
+      <text x="205" y="113" text-anchor="middle" fill="#fff" font-size="9" font-weight="700">SITE</text>
+      <text x="205" y="142" text-anchor="middle" fill="${textColor}" font-size="9" font-weight="600">${targetHost}</text>
+    `;
+        detailEl.textContent = "No matching external destinations for current filter";
+        return;
+    }
 
-    // Left Node: Browser (YOU)
-    // Center Node: Audited Target Site
-    edgesMarkup += `<path class="route-edge" d="M 46 110 L 146 110" stroke="#16a34a" />`;
+    const startY = 24;
+    const endY = 196;
+    const stepY = destinations.length === 1 ? 0 : (endY - startY) / (destinations.length - 1);
 
-    const total = destinations.length;
-    destinations.forEach((req, idx) => {
-        const y = total === 1 ? 110 : 24 + (idx * (172 / (total - 1)));
-        const isTracker = req.tracker && req.tracker.category !== "CDN / Infra";
-        const strokeCol = isTracker ? "#ef4444" : req.isThirdParty ? "#f59e0b" : "#16a34a";
-        const cc = (req.geo?.country && req.geo.country !== "??") ? req.geo.country : "GLB";
-        const shortHost = req.rootDomain.length > 16 ? `${req.rootDomain.slice(0, 15)}…` : req.rootDomain;
+    let pathsHtml = "";
+    let nodesHtml = "";
 
-        edgesMarkup += `<path class="route-edge" d="M 176 110 C 218 110, 224 ${y}, 264 ${y}" stroke="${strokeCol}" />`;
-        nodesMarkup += `
-      <g class="route-node" data-node-idx="${idx}">
-        <circle cx="272" cy="${y}" r="11" fill="${strokeCol}" />
-        <text x="272" y="${y + 3}" text-anchor="middle" fill="#ffffff" font-size="7.5" font-weight="800" font-family="monospace">${cc}</text>
-        <text x="288" y="${y + 3}" fill="${textColor}" font-size="8.5" font-weight="700" font-family="monospace">${shortHost}</text>
-      </g>`;
+    destinations.forEach((dest, idx) => {
+        const y = destinations.length === 1 ? 110 : Math.round(startY + idx * stepY);
+        const color = dest.isTracker ? "#d9383a" : dest.isFirstParty ? "#18864b" : "#e08e0b";
+        const cc = (dest.countryCode || "GLB").slice(0, 3);
+        const label = (dest.rootDomain || dest.host).slice(0, 18);
+
+        pathsHtml += `
+      <path d="M 178 110 C 212 110, 224 ${y}, 256 ${y}"
+            fill="none" stroke="${color}" stroke-width="1.8" stroke-dasharray="4 4" />
+    `;
+
+        nodesHtml += `
+      <g class="map-dest-node" data-idx="${idx}" style="cursor:pointer;">
+        <circle cx="266" cy="${y}" r="11" fill="${color}" />
+        <text x="266" y="${y + 3}" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">${cc}</text>
+        <text x="283" y="${y + 3}" text-anchor="start" fill="${textColor}" font-size="9.5" font-weight="600">${label}</text>
+      </g>
+    `;
     });
 
     svg.innerHTML = `
-    ${edgesMarkup}
-    <!-- YOU Node -->
-    <circle cx="34" cy="110" r="14" fill="#2563eb" />
-    <text x="34" y="113" text-anchor="middle" fill="#ffffff" font-size="8" font-weight="800" font-family="monospace">YOU</text>
-    <text x="34" y="135" text-anchor="middle" fill="${mutedColor}" font-size="8" font-family="monospace">Browser</text>
+    <line x1="66" y1="110" x2="138" y2="110" stroke="#18864b" stroke-width="2" stroke-dasharray="4 4" />
+    ${pathsHtml}
+    <circle cx="48" cy="110" r="18" fill="#1d63dc" />
+    <text x="48" y="113" text-anchor="middle" fill="#fff" font-size="9" font-weight="700">YOU</text>
+    <text x="48" y="140" text-anchor="middle" fill="${mutedColor}" font-size="9">Browser</text>
 
-    <!-- Target Site Node -->
-    <circle cx="162" cy="110" r="16" fill="#0d9488" />
-    <text x="162" y="113" text-anchor="middle" fill="#ffffff" font-size="7.5" font-weight="800" font-family="monospace">SITE</text>
-    <text x="162" y="137" text-anchor="middle" fill="${textColor}" font-size="8" font-weight="700" font-family="monospace">${targetHost}</text>
-
-    <!-- Destination Server Nodes -->
-    ${nodesMarkup}
+    <circle cx="158" cy="110" r="20" fill="#0d8a72" />
+    <text x="158" y="113" text-anchor="middle" fill="#fff" font-size="9" font-weight="700">SITE</text>
+    <text x="158" y="142" text-anchor="middle" fill="${textColor}" font-size="9" font-weight="600">${targetHost}</text>
+    ${nodesHtml}
   `;
 
-    svg.querySelectorAll(".route-node").forEach((nodeEl) => {
+    svg.querySelectorAll(".map-dest-node").forEach((nodeEl) => {
         nodeEl.addEventListener("click", () => {
-            const idx = Number(nodeEl.getAttribute("data-node-idx"));
-            const req = destinations[idx];
-            if (!req) return;
-            const role = req.tracker ? `${req.tracker.owner} (${req.tracker.category})` : req.isThirdParty ? "3rd-Party Endpoint" : "1st-Party Host";
-            detailEl.textContent = `${req.host} • ${req.geo?.country || "GLB"} • ${role}`;
+            const idx = parseInt(nodeEl.getAttribute("data-idx"), 10);
+            const item = destinations[idx];
+            if (!item) return;
+            const role = item.isTracker
+                ? `${item.owner} • Tracker`
+                : item.isFirstParty
+                    ? "1st-Party Endpoint"
+                    : "3rd-Party Endpoint";
+            detailEl.textContent = `${item.host} • ${item.countryCode || "GLB"} • ${role}`;
         });
     });
 }
 
+function renderXRayTab(state, blockedDomains) {
+    const trackersOnly = document.getElementById("chk-trackers-only").checked;
+    const requests = Object.values(state.requests || {}).sort((a, b) => {
+        if (a.isTracker !== b.isTracker) return a.isTracker ? -1 : 1;
+        return (b.count || 1) - (a.count || 1);
+    });
+
+    const filtered = trackersOnly ? requests.filter((r) => r.isTracker) : requests;
+
+    const mapCard = document.getElementById("route-map-card");
+    if (xrayViewMode === "map") {
+        mapCard.classList.remove("hidden");
+        renderRouteMapSVG(filtered);
+    } else {
+        mapCard.classList.add("hidden");
+    }
+
+    const listEl = document.getElementById("domain-list");
+    if (filtered.length === 0) {
+        listEl.innerHTML = `<div class="empty-msg">No network connections match this filter.</div>`;
+        return;
+    }
+
+    const blockedSet = new Set(blockedDomains || []);
+
+    listEl.innerHTML = filtered
+        .map((req) => {
+            const isBlocked = blockedSet.has(req.host) || blockedSet.has(req.rootDomain);
+            const pillClass = req.isTracker ? "danger" : req.isFirstParty ? "warn" : "safe";
+            const pillText = req.isTracker
+                ? `${req.owner} • ${req.category}`
+                : req.isFirstParty
+                    ? "1st-Party"
+                    : req.owner !== "3rd-Party"
+                        ? `${req.owner} • ${req.category}`
+                        : "3rd-Party";
+
+            return `
+        <div class="domain-card">
+          <div class="domain-main">
+            <div class="domain-title-row">
+              ${getCountryFlagSVG(req.countryCode)}
+              <span class="domain-name">${req.host}</span>
+            </div>
+            <div class="domain-meta">
+              IP: ${req.ip || "Browser Cache"} • ${req.asnOrg || "Page Resource"} (${req.count || 1} req)
+            </div>
+            <div class="domain-tag ${pillClass}">${pillText}</div>
+          </div>
+          <button class="block-toggle-btn ${isBlocked ? "blocked" : ""}" data-host="${req.host}">
+            ${isBlocked ? "Blocked" : "Block"}
+          </button>
+        </div>
+      `;
+        })
+        .join("");
+
+    listEl.querySelectorAll(".block-toggle-btn").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+            const host = btn.getAttribute("data-host");
+            const updated = await chrome.runtime.sendMessage({
+                type: "TOGGLE_BLOCK_DOMAIN",
+                domain: host
+            });
+            currentReport.blockedDomains = updated.blockedDomains;
+            renderXRayTab(currentReport.state, currentReport.blockedDomains);
+            renderShieldTab(currentReport.state, currentReport.blockedDomains, currentReport.whitelistedSites);
+        });
+    });
+}
+
+function renderShieldTab(state, blockedDomains, whitelistedSites) {
+    const siteRoot = getRootDomain(state.mainHost || "");
+    const isWhitelisted = (whitelistedSites || []).includes(siteRoot);
+
+    const wlBtn = document.getElementById("btn-whitelist-site");
+    wlBtn.textContent = isWhitelisted ? "Untrust Site" : "Trust Site";
+    wlBtn.className = `action-btn ${isWhitelisted ? "warn" : "secondary"}`;
+
+    const wlTags = document.getElementById("whitelist-tags");
+    if (!whitelistedSites || whitelistedSites.length === 0) {
+        wlTags.innerHTML = `<span class="muted-note">No trusted sites whitelisted yet.</span>`;
+    } else {
+        wlTags.innerHTML = whitelistedSites
+            .map(
+                (site) => `
+          <span class="chip">
+            ${site}
+            <button class="chip-del" data-site="${site}" title="Remove">×</button>
+          </span>
+        `
+            )
+            .join("");
+
+        wlTags.querySelectorAll(".chip-del").forEach((btn) => {
+            btn.addEventListener("click", async () => {
+                const site = btn.getAttribute("data-site");
+                const updated = await chrome.runtime.sendMessage({
+                    type: "TOGGLE_WHITELIST_SITE",
+                    site
+                });
+                currentReport.whitelistedSites = updated.whitelistedSites;
+                renderShieldTab(currentReport.state, currentReport.blockedDomains, currentReport.whitelistedSites);
+            });
+        });
+    }
+
+    const blocklistWrap = document.getElementById("blocklist-wrap");
+    if (!blockedDomains || blockedDomains.length === 0) {
+        blocklistWrap.innerHTML = `<span class="muted-note">No domains blocked yet.</span>`;
+    } else {
+        blocklistWrap.innerHTML = blockedDomains
+            .map(
+                (domain) => `
+          <div class="blocked-row">
+            <span>${domain}</span>
+            <button class="unblock-btn" data-domain="${domain}">Unblock</button>
+          </div>
+        `
+            )
+            .join("");
+
+        blocklistWrap.querySelectorAll(".unblock-btn").forEach((btn) => {
+            btn.addEventListener("click", async () => {
+                const domain = btn.getAttribute("data-domain");
+                const updated = await chrome.runtime.sendMessage({
+                    type: "TOGGLE_BLOCK_DOMAIN",
+                    domain
+                });
+                currentReport.blockedDomains = updated.blockedDomains;
+                renderXRayTab(currentReport.state, currentReport.blockedDomains);
+                renderShieldTab(currentReport.state, currentReport.blockedDomains, currentReport.whitelistedSites);
+            });
+        });
+    }
+}
+
 async function loadActiveTabReport() {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-    if (!tab) return;
-    activeTab = tab;
+    activeTabInfo = tab || null;
 
-    let swReport = null;
-    try {
-        swReport = await chrome.runtime.sendMessage({
+    const mainUrl = tab?.url || "";
+    let mainHost = "Browser Page";
+    const isHttp = mainUrl.startsWith("http://") || mainUrl.startsWith("https://");
+
+    if (isHttp) {
+        try {
+            mainHost = new URL(mainUrl).hostname;
+        } catch { }
+    }
+
+    const swReport = tab?.id
+        ? await chrome.runtime.sendMessage({
             type: "GET_TAB_REPORT",
             tabId: tab.id,
-            url: tab.url
-        });
-    } catch (_) { }
-
-    let cookies = [];
-    let blockedRules = [];
-    let whitelist = [];
-    let geoCache = {};
-    try {
-        if (tab.url && tab.url.startsWith("http")) {
-            cookies = await chrome.cookies.getAll({ url: tab.url });
-        }
-        blockedRules = await chrome.declarativeNetRequest.getDynamicRules();
-        const stored = await chrome.storage.local.get(["whitelist", "geoCache"]);
-        whitelist = stored.whitelist || [];
-        geoCache = stored.geoCache || {};
-    } catch (_) { }
-
-    const mainUrl = tab.url || "";
-    let mainHost = "";
-    try {
-        mainHost = mainUrl ? new URL(mainUrl).hostname : "";
-    } catch (_) { }
+            tabUrl: mainUrl
+        })
+        : null;
 
     const state = swReport?.state || {
         mainUrl,
@@ -789,99 +478,277 @@ async function loadActiveTabReport() {
             localStorageKeys: 0,
             sessionStorageKeys: 0,
             fingerprinting: { canvas: 0, webgl: 0, audio: 0, totalVectors: 0 },
-            darkPatterns: { preTickedCheckboxes: 0, formSniffRisk: false }
-        },
-        score: 100,
-        grade: "A"
+            darkPatterns: { preTickedCheckboxes: 0, formSniffRisk: false },
+            phishing: { level: "safe", riskScore: 0, impersonatedBrand: "", reasons: [] }
+        }
     };
 
-    Object.values(state.requests || {}).forEach((req) => {
-        if (req.ip && geoCache[req.ip]) {
-            req.geo = geoCache[req.ip];
+    if (!state.mainUrl && mainUrl) state.mainUrl = mainUrl;
+    if (!state.mainHost && mainHost) state.mainHost = mainHost;
+    if (mainUrl.startsWith("https://")) {
+        state.headers = { ...(state.headers || {}), isHttps: true };
+    }
+
+    if (isHttp && tab?.id) {
+        const needRequests = Object.keys(state.requests || {}).length === 0;
+        const needPhishingSync = !state.domSignals?.phishing || state.domSignals.phishing.level === "safe";
+
+        if (needRequests || needPhishingSync) {
+            const fallback = await scanPageFallback(tab.id);
+            if (fallback) {
+                if (needRequests) {
+                    const mainRoot = getRootDomain(mainHost);
+                    for (const h of fallback.hosts) {
+                        const root = getRootDomain(h);
+                        const isFirst = root === mainRoot;
+                        state.requests[h] = {
+                            host: h,
+                            rootDomain: root,
+                            isFirstParty: isFirst,
+                            isTracker: false,
+                            owner: isFirst ? "1st-Party" : "3rd-Party",
+                            category: isFirst ? "First-Party" : "Page Resource",
+                            ip: "",
+                            countryCode: "GLB",
+                            countryName: "Browser Cache",
+                            asnOrg: "Page Resource",
+                            count: 1
+                        };
+                    }
+                    state.domSignals.hiddenPixels = fallback.hiddenPixels;
+                    state.domSignals.localStorageKeys = fallback.localStorageKeys;
+                    state.domSignals.sessionStorageKeys = fallback.sessionStorageKeys;
+                }
+                if (fallback.liveSignals) {
+                    state.domSignals = { ...state.domSignals, ...fallback.liveSignals };
+                }
+            }
+        }
+    }
+
+    let cookieCount = 0;
+    if (isHttp) {
+        try {
+            const cookies = await chrome.cookies.getAll({ url: mainUrl });
+            cookieCount = cookies.length;
+        } catch { }
+    }
+
+    currentReport = {
+        state,
+        cookieCount,
+        blockedDomains: swReport?.blockedDomains || [],
+        whitelistedSites: swReport?.whitelistedSites || []
+    };
+
+    document.getElementById("site-host").textContent = mainHost;
+    const lockIcon = document.getElementById("host-lock-icon");
+    const auditPill = document.getElementById("audit-pill");
+
+    if (isHttp) {
+        lockIcon.innerHTML = mainUrl.startsWith("https://") ? LOCK_SVG : GLOBE_SVG;
+        auditPill.textContent = "AUDITING TAB";
+        auditPill.className = "audit-pill active";
+    } else {
+        lockIcon.innerHTML = GLOBE_SVG;
+        auditPill.textContent = "SYSTEM TAB";
+        auditPill.className = "audit-pill system";
+    }
+
+    const requests = Object.values(state.requests || {});
+    const trackerCount = requests.filter((r) => r.isTracker).length;
+    const regionSet = new Set(requests.map((r) => r.countryCode).filter(Boolean));
+    const regionCount = Math.max(1, regionSet.size);
+
+    const { score, grade } = computePrivacyScore(state, cookieCount);
+
+    document.getElementById("grade-letter").textContent = grade;
+    document.getElementById("grade-score").textContent = `${score}/100`;
+    const gradeBox = document.getElementById("grade-box");
+    gradeBox.className = `grade-box grade-${grade.toLowerCase()}`;
+
+    const verdictBadge = document.getElementById("verdict-badge");
+    const verdictDesc = document.getElementById("verdict-desc");
+    const phishing = state.domSignals?.phishing || { level: "safe", reasons: [] };
+
+    if (!isHttp) {
+        verdictBadge.textContent = "Internal Browser Page";
+        verdictBadge.className = "verdict-badge warn";
+        verdictDesc.textContent = "Open any website (http/https) to inspect its routes, trackers, and phishing safety.";
+    } else if (phishing.level === "danger") {
+        verdictBadge.textContent = "Phishing / Impersonation Risk";
+        verdictBadge.className = "verdict-badge danger";
+        verdictDesc.textContent = phishing.reasons?.[0] || "High-risk credential or domain impersonation signals detected.";
+    } else if (phishing.level === "caution") {
+        verdictBadge.textContent = "Unverified Brand Caution";
+        verdictBadge.className = "verdict-badge warn";
+        verdictDesc.textContent = phishing.reasons?.[0] || "Suspicious brand reference on unverified host.";
+    } else if (score >= 85) {
+        verdictBadge.textContent = "Minimal Surveillance";
+        verdictBadge.className = "verdict-badge safe";
+        verdictDesc.textContent = `Clean footprint. ${trackerCount} tracker(s) detected across ${regionCount} server region(s).`;
+    } else if (score >= 65) {
+        verdictBadge.textContent = "Moderate Tracking";
+        verdictBadge.className = "verdict-badge warn";
+        verdictDesc.textContent = `Detected ${trackerCount} tracker(s) and ${requests.length} active host(s) across ${regionCount} region(s).`;
+    } else {
+        verdictBadge.textContent = "High Surveillance Risk";
+        verdictBadge.className = "verdict-badge danger";
+        verdictDesc.textContent = `Heavy tracking or security gaps: ${trackerCount} tracker(s) across ${regionCount} server region(s).`;
+    }
+
+    document.getElementById("stat-domains").textContent = String(requests.length);
+    document.getElementById("stat-trackers").textContent = String(trackerCount);
+    document.getElementById("stat-cookies").textContent = String(cookieCount);
+    document.getElementById("stat-regions").textContent = String(regionCount);
+
+    renderNutritionLabel(state, cookieCount);
+    renderXRayTab(state, currentReport.blockedDomains);
+    renderShieldTab(state, currentReport.blockedDomains, currentReport.whitelistedSites);
+}
+
+function initTheme() {
+    const saved = localStorage.getItem("nysm_theme") || "light";
+    document.documentElement.setAttribute("data-theme", saved);
+    document.getElementById("icon-moon").classList.toggle("hidden", saved === "dark");
+    document.getElementById("icon-sun").classList.toggle("hidden", saved !== "dark");
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+    initTheme();
+    loadActiveTabReport();
+
+    // Otomatis update saat user berpindah tab atau halaman selesai memuat URL baru
+    let reloadTimer = null;
+    const scheduleReportSync = (delay = 180) => {
+        clearTimeout(reloadTimer);
+        reloadTimer = setTimeout(() => {
+            loadActiveTabReport();
+        }, delay);
+    };
+
+    chrome.tabs.onActivated.addListener(() => {
+        scheduleReportSync(120);
+    });
+
+    chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
+        if (!tab?.active) return;
+        if (changeInfo.url || changeInfo.status === "complete") {
+            scheduleReportSync(changeInfo.status === "complete" ? 750 : 150);
         }
     });
 
-    const fallbackData = await scanPageFallback(tab);
-    if (fallbackData) {
-        state.domSignals = {
-            ...state.domSignals,
-            hiddenPixels: fallbackData.hiddenPixels,
-            localStorageKeys: fallbackData.localStorageKeys,
-            sessionStorageKeys: fallbackData.sessionStorageKeys,
-            darkPatterns: fallbackData.darkPatterns || state.domSignals.darkPatterns
+    chrome.windows.onFocusChanged.addListener((windowId) => {
+        if (windowId !== chrome.windows.WINDOW_ID_NONE) {
+            scheduleReportSync(150);
+        }
+    });
+
+    document.getElementById("btn-theme").addEventListener("click", () => {
+        const current = document.documentElement.getAttribute("data-theme");
+        const next = current === "dark" ? "light" : "dark";
+        document.documentElement.setAttribute("data-theme", next);
+        localStorage.setItem("nysm_theme", next);
+        document.getElementById("icon-moon").classList.toggle("hidden", next === "dark");
+        document.getElementById("icon-sun").classList.toggle("hidden", next !== "dark");
+        if (currentReport) {
+            renderXRayTab(currentReport.state, currentReport.blockedDomains);
+        }
+    });
+
+    document.getElementById("btn-refresh").addEventListener("click", () => {
+        loadActiveTabReport();
+    });
+
+    document.getElementById("btn-export").addEventListener("click", () => {
+        if (!currentReport) return;
+        const host = (currentReport.state.mainHost || "site").replace(/[^a-z0-9.-]/gi, "_");
+        const dateStr = new Date().toISOString().slice(0, 10);
+        const payload = {
+            tool: "NYSM — Now You Snoop Me",
+            version: "1.3.0",
+            exportedAt: new Date().toISOString(),
+            target: currentReport.state.mainUrl,
+            cookiesCount: currentReport.cookieCount,
+            headers: currentReport.state.headers,
+            domSignals: currentReport.state.domSignals,
+            connections: Object.values(currentReport.state.requests || {}),
+            blockedDomains: currentReport.blockedDomains,
+            whitelistedSites: currentReport.whitelistedSites
         };
 
-        const mainRoot = getRootDomain(mainHost);
-        (fallbackData.resources || []).forEach((resUrl) => {
-            try {
-                const u = new URL(resUrl);
-                if (!u.protocol.startsWith("http")) return;
-                const h = u.hostname;
-                const rRoot = getRootDomain(h);
-                if (!state.requests[h]) {
-                    state.requests[h] = {
-                        host: h,
-                        rootDomain: rRoot,
-                        isThirdParty: mainRoot && rRoot && mainRoot !== rRoot,
-                        ip: null,
-                        geo: { country: "GLB", flag: "", org: "Page Resource" },
-                        tracker: classifyHost(h),
-                        count: 1
-                    };
-                }
-            } catch (_) { }
-        });
-
-        let score = 100;
-        if (!state.headers?.isHttps) score -= 20;
-        Object.values(state.requests).forEach((req) => {
-            if (!req.isThirdParty) return;
-            if (req.tracker) {
-                const cat = localTrackerDB.categories[req.tracker.category];
-                score -= cat ? cat.weight : 4;
-            } else {
-                score -= 1;
-            }
-        });
-        if (state.domSignals.hiddenPixels > 0) score -= 6;
-        if ((state.domSignals.fingerprinting?.totalVectors || 0) > 0) score -= 8;
-        if ((state.domSignals.darkPatterns?.preTickedCheckboxes || 0) > 0) score -= 4;
-        if (state.domSignals.darkPatterns?.formSniffRisk) score -= 7;
-
-        state.score = Math.max(0, Math.min(100, Math.round(score)));
-        state.grade =
-            state.score >= 85 ? "A" :
-                state.score >= 70 ? "B" :
-                    state.score >= 55 ? "C" :
-                        state.score >= 40 ? "D" : "F";
-    }
-
-    renderReport({
-        state,
-        cookiesCount: cookies.length,
-        blockedDomains: blockedRules.map((r) => r.condition.urlFilter),
-        whitelist
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `nysm-audit-${host}-${dateStr}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
     });
-}
 
-chrome.tabs.onActivated.addListener(() => {
-    loadActiveTabReport();
-});
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+            document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+            document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
+            btn.classList.add("active");
+            const targetId = `tab-${btn.getAttribute("data-tab")}`;
+            document.getElementById(targetId)?.classList.add("active");
+        });
+    });
 
-chrome.tabs.onUpdated.addListener((tabId, changeInfo) => {
-    if (activeTab && tabId === activeTab.id && changeInfo.status === "complete") {
+    document.getElementById("view-list-btn").addEventListener("click", () => {
+        xrayViewMode = "list";
+        document.getElementById("view-list-btn").classList.add("active");
+        document.getElementById("view-map-btn").classList.remove("active");
+        if (currentReport) renderXRayTab(currentReport.state, currentReport.blockedDomains);
+    });
+
+    document.getElementById("view-map-btn").addEventListener("click", () => {
+        xrayViewMode = "map";
+        document.getElementById("view-map-btn").classList.add("active");
+        document.getElementById("view-list-btn").classList.remove("active");
+        if (currentReport) renderXRayTab(currentReport.state, currentReport.blockedDomains);
+    });
+
+    document.getElementById("chk-trackers-only").addEventListener("change", () => {
+        if (currentReport) renderXRayTab(currentReport.state, currentReport.blockedDomains);
+    });
+
+    document.getElementById("btn-whitelist-site").addEventListener("click", async () => {
+        if (!currentReport?.state?.mainHost) return;
+        const updated = await chrome.runtime.sendMessage({
+            type: "TOGGLE_WHITELIST_SITE",
+            site: currentReport.state.mainHost
+        });
+        currentReport.whitelistedSites = updated.whitelistedSites;
+        renderShieldTab(currentReport.state, currentReport.blockedDomains, currentReport.whitelistedSites);
+    });
+
+    document.getElementById("btn-block-all").addEventListener("click", async () => {
+        if (!currentReport?.state?.requests) return;
+        const trackers = Object.values(currentReport.state.requests)
+            .filter((r) => r.isTracker)
+            .map((r) => r.host);
+        if (trackers.length === 0) return;
+
+        const updated = await chrome.runtime.sendMessage({
+            type: "BLOCK_MULTIPLE_DOMAINS",
+            domains: trackers
+        });
+        currentReport.blockedDomains = updated.blockedDomains;
+        renderXRayTab(currentReport.state, currentReport.blockedDomains);
+        renderShieldTab(currentReport.state, currentReport.blockedDomains, currentReport.whitelistedSites);
+    });
+
+    document.getElementById("btn-nuke-site").addEventListener("click", async () => {
+        if (!activeTabInfo?.url) return;
+        const res = await chrome.runtime.sendMessage({
+            type: "NUKE_SITE_DATA",
+            url: activeTabInfo.url,
+            tabId: activeTabInfo.id
+        });
+        const statusEl = document.getElementById("nuke-status");
+        statusEl.textContent = `Wiped ${res?.removedCookies || 0} cookie(s) & site storage.`;
         loadActiveTabReport();
-    }
+    });
 });
-
-(async () => {
-    try {
-        const { theme } = await chrome.storage.local.get("theme");
-        const applied = theme || "light";
-        document.documentElement.setAttribute("data-theme", applied);
-        document.getElementById("btn-theme").innerHTML = applied === "dark" ? BI_ICONS.sun : BI_ICONS.moon;
-    } catch (_) { }
-
-    await loadLocalTrackerDB();
-    await loadActiveTabReport();
-})();

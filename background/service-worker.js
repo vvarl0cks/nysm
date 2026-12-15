@@ -1,339 +1,435 @@
-// Enable opening Side Panel immediately on toolbar icon click
-if (chrome.sidePanel && chrome.sidePanel.setPanelBehavior) {
-    chrome.sidePanel
-        .setPanelBehavior({ openPanelOnActionClick: true })
-        .catch((err) => console.error("SidePanel behavior error:", err));
-}
+let trackerDb = null;
+let geoIpDb = null;
+let cachedGeoMap = {};
 
-let trackerDB = { categories: {}, domains: {} };
-let geoDB = { prefixes: [] };
-let geoCache = {}; // Persistent IP -> { country, flag, org }
-const pendingGeoLookups = new Set();
+const tabReports = new Map();
 
-async function initDatabases() {
-    try {
-        const [tRes, gRes, stored] = await Promise.all([
-            fetch(chrome.runtime.getURL("data/trackers.json")),
-            fetch(chrome.runtime.getURL("data/geoip-lite.json")),
-            chrome.storage.local.get("geoCache")
-        ]);
-        trackerDB = await tRes.json();
-        geoDB = await gRes.json();
-        geoCache = stored.geoCache || {};
-    } catch (err) {
-        console.error("NYSM DB Load Error:", err);
+async function ensureDatabasesLoaded() {
+    if (!trackerDb) {
+        try {
+            const res = await fetch(chrome.runtime.getURL("data/trackers.json"));
+            trackerDb = await res.json();
+        } catch {
+            trackerDb = { trackers: {} };
+        }
+    }
+    if (!geoIpDb) {
+        try {
+            const res = await fetch(chrome.runtime.getURL("data/geoip-lite.json"));
+            geoIpDb = await res.json();
+        } catch {
+            geoIpDb = { cidrs: [] };
+        }
+    }
+    if (Object.keys(cachedGeoMap).length === 0) {
+        try {
+            const stored = await chrome.storage.local.get(["nysm_geo_cache"]);
+            cachedGeoMap = stored.nysm_geo_cache || {};
+        } catch {
+            cachedGeoMap = {};
+        }
     }
 }
 
-initDatabases();
-
 function getRootDomain(hostname) {
-    if (!hostname) return "";
-    const parts = hostname.split(".");
-    if (parts.length <= 2) return hostname;
+    const clean = (hostname || "").toLowerCase().replace(/^www\./, "");
+    const parts = clean.split(".");
+    if (parts.length <= 2) return clean;
+    const sld = parts[parts.length - 2];
+    if (["co", "go", "or", "ac", "sch", "net", "web", "my"].includes(sld) && parts.length >= 3) {
+        return parts.slice(-3).join(".");
+    }
     return parts.slice(-2).join(".");
 }
 
-function classifyDomain(hostname) {
-    const root = getRootDomain(hostname);
-    return trackerDB.domains[hostname] || trackerDB.domains[root] || null;
-}
+function classifyHost(hostname, mainRoot) {
+    const host = (hostname || "").toLowerCase();
+    const root = getRootDomain(host);
+    const isFirstParty = Boolean(mainRoot && (root === mainRoot || host === mainRoot));
 
-// Convert ISO 2-letter country code (e.g., "ID", "SG") to Flag Emoji
-function countryToFlag(code) {
-    if (!code || code.length !== 2) return "🌍";
-    return code
-        .toUpperCase()
-        .replace(/./g, (char) => String.fromCodePoint(127397 + char.charCodeAt(0)));
-}
-
-function lookupGeoIPSync(ip) {
-    if (!ip) return { country: "??", flag: "🌐", org: "Pending / Cached" };
-    if (geoCache[ip]) return geoCache[ip];
-    if (ip.includes(":")) return { country: "IPv6", flag: "🌐", org: "IPv6 Network" };
-
-    // Ignore private/local IPs
-    if (/^(10\.|127\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(ip)) {
-        return { country: "LOC", flag: "🏠", org: "Local Network" };
+    const trackers = trackerDb?.trackers || {};
+    const match = trackers[root] || trackers[host];
+    if (match) {
+        return {
+            isFirstParty,
+            isTracker: match.category !== "CDN / Infra",
+            owner: match.owner,
+            category: match.category,
+            rootDomain: root
+        };
     }
 
-    const match = geoDB.prefixes.find((item) => ip.startsWith(item.prefix));
-    return match || { country: "GLB", flag: "🌍", org: "Resolving ASN..." };
+    return {
+        isFirstParty,
+        isTracker: false,
+        owner: isFirstParty ? "1st-Party" : "3rd-Party",
+        category: isFirstParty ? "First-Party" : "External Resource",
+        rootDomain: root
+    };
 }
 
-// Async Live GeoIP Fallback with Local Cache
-async function resolveLiveGeoIP(ip, tabId, host) {
-    if (!ip || ip.includes(":") || geoCache[ip] || pendingGeoLookups.has(ip)) return;
-    if (/^(10\.|127\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(ip)) return;
+function ipToLong(ip) {
+    const parts = ip.split(".").map((n) => parseInt(n, 10));
+    if (parts.length !== 4 || parts.some((n) => Number.isNaN(n) || n < 0 || n > 255)) {
+        return null;
+    }
+    return (((parts[0] << 24) >>> 0) + ((parts[1] << 16) >>> 0) + ((parts[2] << 8) >>> 0) + (parts[3] >>> 0)) >>> 0;
+}
 
-    pendingGeoLookups.add(ip);
-    try {
-        const res = await fetch(`https://ipwho.is/${encodeURIComponent(ip)}`);
-        const data = await res.json();
-        if (data && data.success) {
-            const resolved = {
-                country: data.country_code || "GLB",
-                flag: countryToFlag(data.country_code),
-                org: data.connection?.isp || data.connection?.org || data.country || "External Host"
+function lookupOfflineGeo(ip) {
+    const target = ipToLong(ip);
+    if (target === null) return null;
+
+    const cidrs = geoIpDb?.cidrs || [];
+    for (const entry of cidrs) {
+        const [baseIp, prefixStr] = entry.cidr.split("/");
+        const baseLong = ipToLong(baseIp);
+        const prefix = parseInt(prefixStr, 10);
+        if (baseLong === null || Number.isNaN(prefix)) continue;
+        const mask = prefix === 0 ? 0 : (~((1 << (32 - prefix)) - 1)) >>> 0;
+        if ((target & mask) === (baseLong & mask)) {
+            return {
+                countryCode: entry.cc,
+                countryName: entry.country,
+                asnOrg: entry.org
             };
-            geoCache[ip] = resolved;
-            await chrome.storage.local.set({ geoCache });
+        }
+    }
+    return null;
+}
 
-            // Patch active tab state if still open
-            const state = await getTabState(tabId);
-            if (state.requests[host]) {
-                state.requests[host].geo = resolved;
-                await chrome.storage.session.set({ [`tab_${tabId}`]: state });
+async function resolveIpGeo(ip) {
+    if (!ip) {
+        return { countryCode: "GLB", countryName: "Global / Cache", asnOrg: "Browser Cache" };
+    }
+    if (cachedGeoMap[ip]) {
+        return cachedGeoMap[ip];
+    }
+
+    const offline = lookupOfflineGeo(ip);
+    if (offline) {
+        cachedGeoMap[ip] = offline;
+        chrome.storage.local.set({ nysm_geo_cache: cachedGeoMap }).catch(() => { });
+        return offline;
+    }
+
+    try {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 2200);
+        const res = await fetch(`https://ipwho.is/${encodeURIComponent(ip)}`, {
+            signal: controller.signal
+        });
+        clearTimeout(timer);
+        if (res.ok) {
+            const data = await res.json();
+            if (data && data.success) {
+                const geo = {
+                    countryCode: data.country_code || "GLB",
+                    countryName: data.country || "Unknown",
+                    asnOrg: data.connection?.org || data.connection?.isp || "Cloud / ISP"
+                };
+                cachedGeoMap[ip] = geo;
+                chrome.storage.local.set({ nysm_geo_cache: cachedGeoMap }).catch(() => { });
+                return geo;
             }
         }
-    } catch (_) {
-        // Offline fallback stays intact
-    } finally {
-        pendingGeoLookups.delete(ip);
-    }
+    } catch { }
+
+    return { countryCode: "GLB", countryName: "Global Network", asnOrg: "Unresolved Route" };
 }
 
-async function getTabState(tabId, mainUrl = "") {
-    const key = `tab_${tabId}`;
-    const stored = await chrome.storage.session.get(key);
-    if (stored[key]) return stored[key];
-
-    let mainHost = "";
+function createEmptyTabState(url = "") {
+    let host = "";
+    let isHttps = false;
     try {
-        mainHost = mainUrl ? new URL(mainUrl).hostname : "";
-    } catch (_) { }
+        if (url.startsWith("http://") || url.startsWith("https://")) {
+            const u = new URL(url);
+            host = u.hostname;
+            isHttps = u.protocol === "https:";
+        }
+    } catch { }
 
-    const freshState = {
-        tabId,
-        mainUrl,
-        mainHost,
+    return {
+        mainUrl: url,
+        mainHost: host,
         requests: {},
         headers: {
+            isHttps,
             hsts: false,
             csp: false,
-            xFrame: false,
-            xContentType: false,
-            isHttps: mainUrl.startsWith("https://")
+            xFrame: false
         },
         domSignals: {
             hiddenPixels: 0,
             localStorageKeys: 0,
-            sessionStorageKeys: 0
-        },
-        score: 100,
-        grade: "A",
-        updatedAt: Date.now()
+            sessionStorageKeys: 0,
+            fingerprinting: { canvas: 0, webgl: 0, audio: 0, totalVectors: 0 },
+            darkPatterns: { preTickedCheckboxes: 0, formSniffRisk: false },
+            phishing: { level: "safe", riskScore: 0, impersonatedBrand: "", reasons: [] }
+        }
     };
-
-    await chrome.storage.session.set({ [key]: freshState });
-    return freshState;
 }
 
-function calculatePrivacyScore(state) {
-    let score = 100;
-
-    if (!state.headers.isHttps) score -= 20;
-    if (!state.headers.hsts) score -= 3;
-    if (!state.headers.csp) score -= 4;
-    if (!state.headers.xFrame) score -= 2;
-
-    Object.values(state.requests).forEach((req) => {
-        if (!req.isThirdParty) return;
-        if (req.tracker) {
-            const catInfo = trackerDB.categories[req.tracker.category];
-            score -= catInfo ? catInfo.weight : 4;
-        } else {
-            score -= 1;
-        }
-    });
-
-    if (state.domSignals.hiddenPixels > 0) {
-        score -= Math.min(state.domSignals.hiddenPixels * 3, 9);
+function ensureTabState(tabId, url = "") {
+    if (!tabReports.has(tabId)) {
+        tabReports.set(tabId, createEmptyTabState(url));
     }
-
-    score = Math.max(0, Math.min(100, Math.round(score)));
-
-    let grade = "A";
-    if (score >= 85) grade = "A";
-    else if (score >= 70) grade = "B";
-    else if (score >= 55) grade = "C";
-    else if (score >= 40) grade = "D";
-    else grade = "F";
-
-    state.score = score;
-    state.grade = grade;
+    const state = tabReports.get(tabId);
+    if (url && (url.startsWith("http://") || url.startsWith("https://"))) {
+        state.mainUrl = url;
+        try {
+            const u = new URL(url);
+            state.mainHost = u.hostname;
+            state.headers.isHttps = u.protocol === "https:";
+        } catch { }
+    }
     return state;
 }
 
-function updateBadge(tabId, grade) {
-    const colors = {
-        A: "#16a34a",
-        B: "#65a30d",
-        C: "#d97706",
-        D: "#ea580c",
-        F: "#dc2626"
-    };
-    chrome.action.setBadgeText({ tabId, text: grade }).catch(() => { });
-    chrome.action.setBadgeBackgroundColor({ tabId, color: colors[grade] || "#475569" }).catch(() => { });
+function updatePhishingBadge(tabId, phishing) {
+    const level = phishing?.level || "safe";
+    if (level === "danger") {
+        chrome.action.setBadgeText({ tabId, text: "!" }).catch(() => { });
+        chrome.action.setBadgeBackgroundColor({ tabId, color: "#D9383A" }).catch(() => { });
+    } else if (level === "caution") {
+        chrome.action.setBadgeText({ tabId, text: "?" }).catch(() => { });
+        chrome.action.setBadgeBackgroundColor({ tabId, color: "#D9822B" }).catch(() => { });
+    } else {
+        chrome.action.setBadgeText({ tabId, text: "" }).catch(() => { });
+    }
 }
 
-// Re-apply Whitelist (excludedInitiatorDomains) across all active DNR block rules
-async function syncWhitelistWithRules() {
-    const { whitelist = [] } = await chrome.storage.local.get("whitelist");
-    const existingRules = await chrome.declarativeNetRequest.getDynamicRules();
-    if (existingRules.length === 0) return;
+chrome.sidePanel
+    .setPanelBehavior({ openPanelOnActionClick: true })
+    .catch(() => { });
 
-    const updatedRules = existingRules.map((rule) => {
-        const condition = { ...rule.condition };
-        if (whitelist.length > 0) {
-            condition.excludedInitiatorDomains = whitelist;
-        } else {
-            delete condition.excludedInitiatorDomains;
-        }
-        return {
-            id: rule.id,
-            priority: rule.priority,
-            action: rule.action,
-            condition
-        };
-    });
+chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
+    if (changeInfo.status === "loading" && changeInfo.url) {
+        tabReports.set(tabId, createEmptyTabState(changeInfo.url));
+        chrome.action.setBadgeText({ tabId, text: "" }).catch(() => { });
+    } else if (tab?.url && !tabReports.has(tabId)) {
+        ensureTabState(tabId, tab.url);
+    }
+});
 
-    await chrome.declarativeNetRequest.updateDynamicRules({
-        removeRuleIds: existingRules.map((r) => r.id),
-        addRules: updatedRules
-    });
-}
-
-chrome.webRequest.onBeforeRequest.addListener(
-    async (details) => {
-        if (details.tabId < 0) return;
-        if (details.type === "main_frame") {
-            const key = `tab_${details.tabId}`;
-            await chrome.storage.session.remove(key);
-            const state = await getTabState(details.tabId, details.url);
-            updateBadge(details.tabId, state.grade);
-        }
-    },
-    { urls: ["<all_urls>"] }
-);
+chrome.tabs.onRemoved.addListener((tabId) => {
+    tabReports.delete(tabId);
+});
 
 chrome.webRequest.onHeadersReceived.addListener(
-    async (details) => {
+    (details) => {
         if (details.tabId < 0 || details.type !== "main_frame") return;
-        const state = await getTabState(details.tabId, details.url);
+        const state = ensureTabState(details.tabId, details.url);
         const headers = details.responseHeaders || [];
-
-        headers.forEach((h) => {
-            const name = h.name.toLowerCase();
+        for (const h of headers) {
+            const name = (h.name || "").toLowerCase();
             if (name === "strict-transport-security") state.headers.hsts = true;
             if (name === "content-security-policy") state.headers.csp = true;
             if (name === "x-frame-options") state.headers.xFrame = true;
-            if (name === "x-content-type-options") state.headers.xContentType = true;
-        });
-
-        calculatePrivacyScore(state);
-        await chrome.storage.session.set({ [`tab_${details.tabId}`]: state });
-        updateBadge(details.tabId, state.grade);
+            if (name === "content-security-policy" && /frame-ancestors/i.test(h.value || "")) {
+                state.headers.xFrame = true;
+            }
+        }
     },
     { urls: ["<all_urls>"] },
     ["responseHeaders"]
 );
 
-chrome.webRequest.onCompleted.addListener(
+chrome.webRequest.onResponseStarted.addListener(
     async (details) => {
         if (details.tabId < 0) return;
-        let reqUrl;
+        await ensureDatabasesLoaded();
+
+        let reqHost = "";
         try {
-            reqUrl = new URL(details.url);
-        } catch (_) {
+            reqHost = new URL(details.url).hostname;
+        } catch {
             return;
         }
+        if (!reqHost) return;
 
-        if (!reqUrl.protocol.startsWith("http")) return;
-
-        const state = await getTabState(details.tabId);
-        if (!state.mainHost && details.type === "main_frame") {
-            state.mainHost = reqUrl.hostname;
-            state.mainUrl = details.url;
-        }
-
-        const host = reqUrl.hostname;
+        const state = ensureTabState(details.tabId, details.type === "main_frame" ? details.url : "");
         const mainRoot = getRootDomain(state.mainHost);
-        const reqRoot = getRootDomain(host);
-        const isThirdParty = mainRoot && reqRoot && mainRoot !== reqRoot;
+        const info = classifyHost(reqHost, mainRoot);
+        const geo = await resolveIpGeo(details.ip || "");
 
-        if (!state.requests[host]) {
-            state.requests[host] = {
-                host,
-                rootDomain: reqRoot,
-                isThirdParty,
-                ip: details.ip || null,
-                geo: lookupGeoIPSync(details.ip),
-                tracker: classifyDomain(host),
-                types: [details.type],
-                count: 1
-            };
-        } else {
-            state.requests[host].count += 1;
-            if (details.ip && !state.requests[host].ip) {
-                state.requests[host].ip = details.ip;
-                state.requests[host].geo = lookupGeoIPSync(details.ip);
-            }
-            if (!state.requests[host].types.includes(details.type)) {
-                state.requests[host].types.push(details.type);
-            }
+        const existing = state.requests[reqHost] || {
+            host: reqHost,
+            rootDomain: info.rootDomain,
+            isFirstParty: info.isFirstParty,
+            isTracker: info.isTracker,
+            owner: info.owner,
+            category: info.category,
+            ip: details.ip || "",
+            countryCode: geo.countryCode,
+            countryName: geo.countryName,
+            asnOrg: geo.asnOrg,
+            count: 0,
+            types: []
+        };
+
+        existing.count += 1;
+        if (details.ip && !existing.ip) {
+            existing.ip = details.ip;
+            existing.countryCode = geo.countryCode;
+            existing.countryName = geo.countryName;
+            existing.asnOrg = geo.asnOrg;
+        }
+        if (details.type && !existing.types.includes(details.type)) {
+            existing.types.push(details.type);
         }
 
-        // Trigger live GeoIP lookup in background if not yet cached
-        if (details.ip && state.requests[host].geo.country === "GLB") {
-            resolveLiveGeoIP(details.ip, details.tabId, host);
-        }
-
-        calculatePrivacyScore(state);
-        state.updatedAt = Date.now();
-        await chrome.storage.session.set({ [`tab_${details.tabId}`]: state });
-        updateBadge(details.tabId, state.grade);
+        state.requests[reqHost] = existing;
     },
     { urls: ["<all_urls>"] }
 );
 
-chrome.tabs.onRemoved.addListener((tabId) => {
-    chrome.storage.session.remove(`tab_${tabId}`);
+async function syncBlockingRules() {
+    const stored = await chrome.storage.local.get(["nysm_blocked_domains", "nysm_whitelisted_sites"]);
+    const blockedDomains = Array.isArray(stored.nysm_blocked_domains) ? stored.nysm_blocked_domains : [];
+    const whitelistedSites = Array.isArray(stored.nysm_whitelisted_sites) ? stored.nysm_whitelisted_sites : [];
+
+    const existingRules = await chrome.declarativeNetRequest.getDynamicRules();
+    const removeRuleIds = existingRules.map((r) => r.id);
+
+    const addRules = blockedDomains.map((domain, index) => {
+        const condition = {
+            urlFilter: `||${domain}^`,
+            resourceTypes: [
+                "script",
+                "image",
+                "xmlhttprequest",
+                "sub_frame",
+                "ping",
+                "font",
+                "media",
+                "other"
+            ]
+        };
+        if (whitelistedSites.length > 0) {
+            condition.excludedInitiatorDomains = whitelistedSites;
+        }
+        return {
+            id: index + 1,
+            priority: 1,
+            action: { type: "block" },
+            condition
+        };
+    });
+
+    await chrome.declarativeNetRequest.updateDynamicRules({
+        removeRuleIds,
+        addRules
+    });
+
+    return { blockedDomains, whitelistedSites };
+}
+
+chrome.runtime.onInstalled.addListener(() => {
+    ensureDatabasesLoaded();
+    syncBlockingRules().catch(() => { });
 });
 
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
-    (async () => {
-        if (msg.type === "DOM_SIGNALS" && sender.tab) {
-            const state = await getTabState(sender.tab.id, sender.tab.url);
-            state.domSignals = { ...state.domSignals, ...msg.payload };
-            calculatePrivacyScore(state);
-            await chrome.storage.session.set({ [`tab_${sender.tab.id}`]: state });
-            updateBadge(sender.tab.id, state.grade);
-            sendResponse({ ok: true });
-            return;
-        }
+    if (msg.type === "DOM_SIGNALS" && sender.tab?.id) {
+        const tabId = sender.tab.id;
+        const state = ensureTabState(tabId, sender.tab.url || "");
+        state.domSignals = { ...state.domSignals, ...msg.signals };
+        updatePhishingBadge(tabId, state.domSignals.phishing);
+        sendResponse({ ok: true });
+        return true;
+    }
 
-        if (msg.type === "GET_TAB_REPORT") {
-            const state = await getTabState(msg.tabId, msg.url);
-            const cookies = msg.url ? await chrome.cookies.getAll({ url: msg.url }) : [];
-            const blockedRules = await chrome.declarativeNetRequest.getDynamicRules();
-            const { whitelist = [] } = await chrome.storage.local.get("whitelist");
+    if (msg.type === "GET_TAB_REPORT") {
+        (async () => {
+            await ensureDatabasesLoaded();
+            const state = ensureTabState(msg.tabId, msg.tabUrl || "");
+            const stored = await chrome.storage.local.get(["nysm_blocked_domains", "nysm_whitelisted_sites"]);
             sendResponse({
                 state,
-                cookiesCount: cookies.length,
-                cookies,
-                blockedDomains: blockedRules.map((r) => r.condition.urlFilter),
-                whitelist
+                blockedDomains: stored.nysm_blocked_domains || [],
+                whitelistedSites: stored.nysm_whitelisted_sites || []
             });
-            return;
-        }
+        })();
+        return true;
+    }
 
-        if (msg.type === "SYNC_WHITELIST") {
-            await syncWhitelistWithRules();
-            sendResponse({ ok: true });
-            return;
-        }
-    })();
+    if (msg.type === "TOGGLE_BLOCK_DOMAIN") {
+        (async () => {
+            const domain = (msg.domain || "").toLowerCase().trim();
+            const stored = await chrome.storage.local.get(["nysm_blocked_domains"]);
+            const set = new Set(stored.nysm_blocked_domains || []);
+            if (set.has(domain)) {
+                set.delete(domain);
+            } else if (domain) {
+                set.add(domain);
+            }
+            await chrome.storage.local.set({ nysm_blocked_domains: Array.from(set) });
+            const synced = await syncBlockingRules();
+            sendResponse(synced);
+        })();
+        return true;
+    }
 
-    return true;
+    if (msg.type === "BLOCK_MULTIPLE_DOMAINS") {
+        (async () => {
+            const stored = await chrome.storage.local.get(["nysm_blocked_domains"]);
+            const set = new Set(stored.nysm_blocked_domains || []);
+            for (const d of msg.domains || []) {
+                if (d) set.add(d.toLowerCase().trim());
+            }
+            await chrome.storage.local.set({ nysm_blocked_domains: Array.from(set) });
+            const synced = await syncBlockingRules();
+            sendResponse(synced);
+        })();
+        return true;
+    }
+
+    if (msg.type === "TOGGLE_WHITELIST_SITE") {
+        (async () => {
+            const site = getRootDomain(msg.site || "");
+            const stored = await chrome.storage.local.get(["nysm_whitelisted_sites"]);
+            const set = new Set(stored.nysm_whitelisted_sites || []);
+            if (set.has(site)) {
+                set.delete(site);
+            } else if (site) {
+                set.add(site);
+            }
+            await chrome.storage.local.set({ nysm_whitelisted_sites: Array.from(set) });
+            const synced = await syncBlockingRules();
+            sendResponse(synced);
+        })();
+        return true;
+    }
+
+    if (msg.type === "NUKE_SITE_DATA") {
+        (async () => {
+            const url = msg.url || "";
+            const tabId = msg.tabId;
+            let removedCookies = 0;
+
+            try {
+                const u = new URL(url);
+                const cookies = await chrome.cookies.getAll({ url });
+                for (const c of cookies) {
+                    const protocol = c.secure ? "https:" : "http:";
+                    const cookieUrl = `${protocol}//${c.domain.replace(/^\./, "")}${c.path || "/"}`;
+                    await chrome.cookies.remove({ url: cookieUrl, name: c.name });
+                    removedCookies += 1;
+                }
+                if (tabId && (u.protocol === "http:" || u.protocol === "https:")) {
+                    await chrome.scripting.executeScript({
+                        target: { tabId },
+                        func: () => {
+                            try { localStorage.clear(); } catch { }
+                            try { sessionStorage.clear(); } catch { }
+                        }
+                    });
+                }
+            } catch { }
+
+            sendResponse({ ok: true, removedCookies });
+        })();
+        return true;
+    }
 });
