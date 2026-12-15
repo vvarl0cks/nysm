@@ -354,9 +354,29 @@
     function sendSignals() {
         try {
             const signals = collectDomSignals();
-            chrome.runtime.sendMessage({ type: "DOM_SIGNALS", signals });
+            chrome.runtime.sendMessage({ type: "DOM_SIGNALS", signals }, (res) => {
+                if (res?.feedMatch && window.__NYSM_DOM_SIGNALS__) {
+                    const prev = window.__NYSM_DOM_SIGNALS__.phishing || { reasons: [] };
+                    window.__NYSM_DOM_SIGNALS__.phishing = {
+                        level: "danger",
+                        riskScore: 100,
+                        impersonatedBrand: prev.impersonatedBrand || "Phishunt Threat Intel",
+                        reasons: Array.from(new Set([res.feedMatch, ...(prev.reasons || [])])).slice(0, 3)
+                    };
+                    injectPhishingBanner(window.__NYSM_DOM_SIGNALS__.phishing);
+                }
+            });
         } catch { }
     }
+
+    chrome.runtime.onMessage.addListener((message) => {
+        if (message?.type === "SHOW_EXTERNAL_PHISHING_BANNER" && message.phishing) {
+            if (window.__NYSM_DOM_SIGNALS__) {
+                window.__NYSM_DOM_SIGNALS__.phishing = message.phishing;
+            }
+            injectPhishingBanner(message.phishing);
+        }
+    });
 
     if (document.readyState === "complete") {
         setTimeout(sendSignals, 650);

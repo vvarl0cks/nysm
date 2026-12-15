@@ -2,23 +2,27 @@
     "manifest_version": 3,
     "name": "NYSM — Now You Snoop Me",
     "short_name": "NYSM",
-    "version": "1.3.0",
-    "description": "Privacy Nutrition Label, Real-Time Network X-Ray, Fingerprinting & Phishing Guard, Dark Pattern Sniffer & Tracker Blocker.",
+    "version": "1.4.0",
+    "description": "Privacy Nutrition Label, Real-Time Network X-Ray, Proactive Phishing Guard, Fingerprinting Detector & Tracker Blocker.",
     "permissions": [
-        "tabs",
         "webRequest",
         "cookies",
         "storage",
-        "declarativeNetRequest",
-        "declarativeNetRequestWithHostAccess",
+        "tabs",
         "scripting",
-        "sidePanel"
+        "browsingData",
+        "declarativeNetRequest",
+        "sidePanel",
+        "alarms"
     ],
     "host_permissions": [
         "<all_urls>"
     ],
+    "background": {
+        "service_worker": "background/service-worker.js"
+    },
     "action": {
-        "default_title": "Inspect Privacy & Phishing Shield (NYSM)",
+        "default_title": "Open NYSM — Now You Snoop Me",
         "default_icon": {
             "16": "icons/icon-16.png",
             "48": "icons/icon-48.png",
@@ -28,13 +32,11 @@
     "side_panel": {
         "default_path": "popup/popup.html"
     },
-    "background": {
-        "service_worker": "background/service-worker.js"
-    },
     "content_scripts": [
         {
             "matches": [
-                "<all_urls>"
+                "http://*/*",
+                "https://*/*"
             ],
             "js": [
                 "content/fp-hook.js"
@@ -44,7 +46,8 @@
         },
         {
             "matches": [
-                "<all_urls>"
+                "http://*/*",
+                "https://*/*"
             ],
             "js": [
                 "content/detector.js"

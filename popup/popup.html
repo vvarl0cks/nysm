@@ -10,231 +10,249 @@
 
 <body>
     <div class="rgb-shell">
-        <div class="app-frame">
-            <!-- Top Header -->
-            <header class="top-bar">
-                <div class="brand-wrap">
-                    <div class="brand-badge">NYSM</div>
+        <div class="app-container">
+            <!-- Top Bar -->
+            <header class="topbar">
+                <div class="brand">
+                    <div class="logo-badge">NYSM</div>
                     <div>
                         <h1 class="brand-title">Now You Snoop Me</h1>
                         <p class="brand-sub">Privacy, Phishing &amp; Network X-Ray</p>
                     </div>
                 </div>
-                <div class="header-actions">
+                <div class="topbar-actions">
                     <button id="btn-export" class="icon-btn" title="Export JSON Audit Report"
-                        aria-label="Export JSON Audit Report">
-                        <svg viewBox="0 0 16 16" width="15" height="15" fill="currentColor">
-                            <path
-                                d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5z" />
-                            <path
-                                d="M7.646 11.854a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708L8.5 10.293V1.5a.5.5 0 0 0-1 0v8.793L5.354 8.146a.5.5 0 1 0-.708.708l3 3z" />
+                        aria-label="Export JSON Report">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                            <polyline points="7 10 12 15 17 10" />
+                            <line x1="12" y1="15" x2="12" y2="3" />
                         </svg>
                     </button>
-                    <button id="btn-refresh" class="icon-btn" title="Re-scan Active Tab"
-                        aria-label="Re-scan Active Tab">
-                        <svg viewBox="0 0 16 16" width="15" height="15" fill="currentColor">
-                            <path fill-rule="evenodd"
-                                d="M8 3a5 5 0 1 0 4.546 2.914.5.5 0 0 1 .908-.417A6 6 0 1 1 8 2v1z" />
-                            <path
-                                d="M8 4.466V.534a.25.25 0 0 1 .41-.192l2.36 1.966c.12.1.12.284 0 .384L8.41 4.658A.25.25 0 0 1 8 4.466z" />
+                    <button id="btn-refresh" class="icon-btn" title="Refresh Analysis" aria-label="Refresh">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <path d="M21 2v6h-6M3 12a9 9 0 0 1 15-6.7L21 8M3 22v-6h6M21 12a9 9 0 0 1-15 6.7L3 16" />
                         </svg>
                     </button>
-                    <button id="btn-theme" class="icon-btn" title="Toggle Dark / Light Mode"
-                        aria-label="Toggle Dark / Light Mode">
-                        <svg id="icon-moon" viewBox="0 0 16 16" width="15" height="15" fill="currentColor">
-                            <path
-                                d="M6 .278a.768.768 0 0 1 .08.858 7.208 7.208 0 0 0-.878 3.46c0 4.021 3.278 7.277 7.318 7.277.527 0 1.04-.055 1.533-.16a.787.787 0 0 1 .81.316.733.733 0 0 1-.031.893A8.349 8.349 0 0 1 8.344 16C3.734 16 0 12.286 0 7.71 0 4.266 2.114 1.312 5.124.06A.752.752 0 0 1 6 .278z" />
+                    <button id="btn-theme" class="icon-btn" title="Toggle Dark/Light Theme" aria-label="Toggle Theme">
+                        <svg id="icon-moon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
                         </svg>
-                        <svg id="icon-sun" class="hidden" viewBox="0 0 16 16" width="15" height="15"
-                            fill="currentColor">
+                        <svg id="icon-sun" class="hidden" viewBox="0 0 24 24" width="16" height="16" fill="none"
+                            stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="5" />
                             <path
-                                d="M8 11a3 3 0 1 1 0-6 3 3 0 0 1 0 6zm0 1a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM8 0a.5.5 0 0 1 .5.5v2a.5.5 0 0 1-1 0v-2A.5.5 0 0 1 8 0zm0 13a.5.5 0 0 1 .5.5v2a.5.5 0 0 1-1 0v-2A.5.5 0 0 1 8 13zm8-5a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1 0-1h2a.5.5 0 0 1 .5.5zM3 8a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1 0-1h2A.5.5 0 0 1 3 8zm10.657-5.657a.5.5 0 0 1 0 .707l-1.414 1.415a.5.5 0 1 1-.707-.708l1.414-1.414a.5.5 0 0 1 .707 0zm-9.193 9.193a.5.5 0 0 1 0 .707L3.05 13.657a.5.5 0 0 1-.707-.707l1.414-1.414a.5.5 0 0 1 .707 0zm9.193 2.121a.5.5 0 0 1-.707 0l-1.414-1.414a.5.5 0 0 1 .707-.707l1.414 1.414a.5.5 0 0 1 0 .707zM4.464 4.465a.5.5 0 0 1-.707 0L2.343 3.05a.5.5 0 1 1 .707-.707l1.414 1.414a.5.5 0 0 1 0 .708z" />
+                                d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" />
                         </svg>
                     </button>
                 </div>
             </header>
 
-            <!-- Main Score & Host Card -->
+            <!-- Site Score Hero Card -->
             <section class="hero-card">
-                <div class="host-bar">
-                    <div class="host-left">
+                <div class="site-row">
+                    <div class="site-host-wrap">
                         <span id="host-lock-icon" class="lock-icon"></span>
-                        <span id="site-host" class="host-text">Loading tab...</span>
+                        <span id="site-host" class="site-host">Loading...</span>
                     </div>
-                    <span id="audit-pill" class="audit-pill">AUDITING TAB</span>
+                    <span id="audit-pill" class="audit-pill active">AUDITING TAB</span>
                 </div>
 
-                <div class="grade-row">
+                <div class="score-layout">
                     <div id="grade-box" class="grade-box grade-a">
-                        <span class="grade-caption">GRADE</span>
+                        <span class="grade-label">GRADE</span>
                         <span id="grade-letter" class="grade-letter">A</span>
                         <span id="grade-score" class="grade-score">100/100</span>
                     </div>
-                    <div class="grade-info">
-                        <div id="verdict-badge" class="verdict-badge warn">Minimal Surveillance</div>
-                        <p id="verdict-desc" class="verdict-desc">Inspecting active connections, headers, and DOM
-                            signals...</p>
+                    <div class="verdict-wrap">
+                        <div id="verdict-badge" class="verdict-badge safe">Minimal Surveillance</div>
+                        <p id="verdict-desc" class="verdict-desc">
+                            Analyzing active connections, phishing risk, and tracker footprints...
+                        </p>
                     </div>
                 </div>
 
                 <div class="grade-legend">
-                    <span><b>A</b> 85–100 Safe</span>
-                    <span><b>B</b> 70–84 Low</span>
-                    <span><b>C</b> 55–69 Fair</span>
-                    <span><b>D–F</b> &lt;55 Risk</span>
+                    <span><strong>A</strong> 85–100 Safe</span>
+                    <span><strong>B</strong> 70–84 Low</span>
+                    <span><strong>C</strong> 55–69 Fair</span>
+                    <span><strong>D–F</strong> &lt;55 Risk</span>
                 </div>
             </section>
 
-            <!-- 4 Metric Pills -->
+            <!-- Quick Metrics Strip -->
             <section class="stats-grid">
-                <div class="stat-card">
-                    <div id="stat-domains" class="stat-num">0</div>
-                    <div class="stat-lbl">DOMAINS</div>
+                <div class="stat-box">
+                    <span id="stat-domains" class="stat-num">0</span>
+                    <span class="stat-label">Domains</span>
                 </div>
-                <div class="stat-card">
-                    <div id="stat-trackers" class="stat-num">0</div>
-                    <div class="stat-lbl">TRACKERS</div>
+                <div class="stat-box">
+                    <span id="stat-trackers" class="stat-num danger-text">0</span>
+                    <span class="stat-label">Trackers</span>
                 </div>
-                <div class="stat-card">
-                    <div id="stat-cookies" class="stat-num">0</div>
-                    <div class="stat-lbl">COOKIES</div>
+                <div class="stat-box">
+                    <span id="stat-cookies" class="stat-num">0</span>
+                    <span class="stat-label">Cookies</span>
                 </div>
-                <div class="stat-card">
-                    <div id="stat-regions" class="stat-num">0</div>
-                    <div class="stat-lbl">REGIONS</div>
+                <div class="stat-box">
+                    <span id="stat-regions" class="stat-num">0</span>
+                    <span class="stat-label">Regions</span>
                 </div>
             </section>
 
             <!-- Navigation Tabs -->
-            <nav class="tab-bar" role="tablist">
-                <button class="tab-btn active" data-tab="nutrition" role="tab">Nutrition Label</button>
-                <button class="tab-btn" data-tab="xray" role="tab">Network X-Ray</button>
-                <button class="tab-btn" data-tab="shield" role="tab">Shield &amp; Nuke</button>
+            <nav class="tabs">
+                <button class="tab-btn active" data-tab="nutrition">Nutrition Label</button>
+                <button class="tab-btn" data-tab="xray">Network X-Ray</button>
+                <button class="tab-btn" data-tab="shield">Shield &amp; Nuke</button>
             </nav>
 
-            <!-- Tab 1: Nutrition Label -->
-            <main id="tab-nutrition" class="tab-panel active">
+            <!-- Tab 1: Privacy Nutrition Label -->
+            <section id="tab-nutrition" class="tab-panel active">
                 <div class="label-list">
-                    <div class="label-row">
-                        <div class="label-name">HTTPS Encryption</div>
-                        <div class="label-val safe" id="val-https">TLS Active</div>
+                    <div class="label-item">
+                        <span class="label-key">HTTPS Encryption</span>
+                        <span id="val-https" class="label-val safe">Checking...</span>
                     </div>
-                    <div class="label-row">
-                        <div class="label-name">HSTS (Strict-Transport)</div>
-                        <div class="label-val warn" id="val-hsts">Not Detected</div>
+                    <div class="label-item">
+                        <span class="label-key">HSTS (Strict-Transport)</span>
+                        <span id="val-hsts" class="label-val warn">Checking...</span>
                     </div>
-                    <div class="label-row">
-                        <div class="label-name">CSP (Content-Security-Policy)</div>
-                        <div class="label-val warn" id="val-csp">Not Detected</div>
+                    <div class="label-item">
+                        <span class="label-key">CSP (Content-Security-Policy)</span>
+                        <span id="val-csp" class="label-val warn">Checking...</span>
                     </div>
-                    <div class="label-row">
-                        <div class="label-name">Clickjacking Guard (X-Frame)</div>
-                        <div class="label-val warn" id="val-xframe">Not Detected</div>
-                    </div>
-
-                    <div class="section-label">PHISHING, FINGERPRINTING &amp; DARK PATTERNS</div>
-
-                    <div class="label-row">
-                        <div class="label-name">Phishing &amp; Credential Guard</div>
-                        <div class="label-val safe" id="val-phishing">Verified Safe</div>
-                    </div>
-                    <div class="label-row">
-                        <div class="label-name">Device Fingerprinting Probe</div>
-                        <div class="label-val safe" id="val-fp">None Detected</div>
-                    </div>
-                    <div class="label-row">
-                        <div class="label-name">Pre-Ticked Consent Boxes</div>
-                        <div class="label-val safe" id="val-preticked">Clean Forms</div>
-                    </div>
-                    <div class="label-row">
-                        <div class="label-name">Form Input / Replay Sniffer</div>
-                        <div class="label-val safe" id="val-formsniff">No Live Sniffing</div>
+                    <div class="label-item">
+                        <span class="label-key">Clickjacking Guard (X-Frame)</span>
+                        <span id="val-xframe" class="label-val warn">Checking...</span>
                     </div>
 
-                    <div class="section-label">DATA COLLECTION &amp; DOM SIGNALS</div>
+                    <div class="section-divider">PHISHING, FINGERPRINTING &amp; DARK PATTERNS</div>
 
-                    <div class="label-row">
-                        <div class="label-name">Active Site Cookies</div>
-                        <div class="label-val safe" id="val-cookies">0 cookie(s)</div>
+                    <div class="label-item">
+                        <span class="label-key">Phishing &amp; Credential Guard</span>
+                        <span id="val-phishing" class="label-val safe">Verified Safe</span>
                     </div>
-                    <div class="label-row">
-                        <div class="label-name">Local / Session Storage</div>
-                        <div class="label-val safe" id="val-storage">0 local / 0 session</div>
+                    <div class="label-item">
+                        <span class="label-key">Device Fingerprinting Probe</span>
+                        <span id="val-fp" class="label-val safe">None Detected</span>
                     </div>
-                    <div class="label-row">
-                        <div class="label-name">Hidden 1x1 Tracking Pixels</div>
-                        <div class="label-val safe" id="val-pixels">None detected</div>
+                    <div class="label-item">
+                        <span class="label-key">Pre-Ticked Consent Boxes</span>
+                        <span id="val-preticked" class="label-val safe">None Detected</span>
+                    </div>
+                    <div class="label-item">
+                        <span class="label-key">Form Input / Replay Sniffer</span>
+                        <span id="val-formsniff" class="label-val safe">Clean</span>
+                    </div>
+
+                    <div class="section-divider">DATA COLLECTION &amp; DOM SIGNALS</div>
+
+                    <div class="label-item">
+                        <span class="label-key">Active Site Cookies</span>
+                        <span id="val-cookies" class="label-val">0 cookies</span>
+                    </div>
+                    <div class="label-item">
+                        <span class="label-key">Local / Session Storage</span>
+                        <span id="val-storage" class="label-val">0 keys</span>
+                    </div>
+                    <div class="label-item">
+                        <span class="label-key">Hidden 1x1 Tracking Pixels</span>
+                        <span id="val-pixels" class="label-val safe">None detected</span>
                     </div>
                 </div>
-            </main>
+            </section>
 
-            <!-- Tab 2: Network X-Ray -->
+            <!-- Tab 2: Network X-Ray & Route Map -->
             <section id="tab-xray" class="tab-panel">
                 <div class="xray-toolbar">
                     <div class="view-switch">
-                        <button id="view-list-btn" class="view-btn">List</button>
-                        <button id="view-map-btn" class="view-btn active">Route Map</button>
+                        <button id="view-list-btn" class="switch-btn">List</button>
+                        <button id="view-map-btn" class="switch-btn active">Route Map</button>
                     </div>
-                    <label class="filter-check">
+                    <label class="filter-toggle">
                         <input type="checkbox" id="chk-trackers-only" />
                         <span>Trackers only</span>
                     </label>
                 </div>
 
+                <!-- Visual SVG Network Route Map -->
                 <div id="route-map-card" class="route-map-card">
-                    <svg id="network-route-svg" viewBox="0 0 360 220" width="100%" height="220"></svg>
-                    <div id="map-node-detail" class="map-node-detail">
-                        Click any server node to inspect destination details
-                    </div>
+                    <svg id="network-route-svg" viewBox="0 0 388 220" width="100%" height="220"></svg>
+                    <div id="map-node-detail" class="map-node-detail">Click any server node to inspect destination
+                        details</div>
                 </div>
 
                 <div id="domain-list" class="domain-list"></div>
             </section>
 
-            <!-- Tab 3: Shield & Nuke -->
+            <!-- Tab 3: Shield, Threat Intel Feed & Nuke Controls -->
             <section id="tab-shield" class="tab-panel">
+                <!-- Opt-In Phishunt Threat Intelligence Feed -->
                 <div class="shield-card">
-                    <div class="shield-head">
+                    <div class="shield-row">
                         <div>
-                            <h3>Site Whitelist (Trust This Site)</h3>
-                            <p>Pause DNR tracker blocking if this website breaks.</p>
+                            <h3>Phishunt.io Threat Feed</h3>
+                            <p id="phishunt-status-text" class="shield-desc">
+                                Off • 100% zero external requests
+                            </p>
                         </div>
-                        <button id="btn-whitelist-site" class="action-btn secondary">Trust Site</button>
+                        <label class="switch-toggle" title="Enable Opt-In Phishunt Threat Intel Sync">
+                            <input type="checkbox" id="chk-phishunt-feed" />
+                            <span class="switch-slider"></span>
+                        </label>
                     </div>
-                    <div id="whitelist-tags" class="tag-wrap"></div>
+                    <div class="feed-actions-row">
+                        <span id="phishunt-meta-pill" class="feed-meta-pill">Local Cache: 0 indicators</span>
+                        <button id="btn-sync-phishunt" class="secondary-mini-btn">Sync Now</button>
+                    </div>
                 </div>
 
                 <div class="shield-card">
-                    <div class="shield-head">
+                    <div class="shield-row">
                         <div>
-                            <h3>Auto-Block Detected Trackers</h3>
-                            <p>Block all third-party trackers found on this tab.</p>
+                            <h3>Site Whitelist (Pause Shield)</h3>
+                            <p class="shield-desc">Allow trackers on the current trusted website.</p>
+                        </div>
+                        <button id="btn-whitelist-site" class="action-btn secondary">Trust Site</button>
+                    </div>
+                    <div id="whitelist-tags" class="chip-wrap"></div>
+                </div>
+
+                <div class="shield-card">
+                    <div class="shield-row">
+                        <div>
+                            <h3>One-Click Tracker Shield</h3>
+                            <p class="shield-desc">Block all detected trackers on this site.</p>
                         </div>
                         <button id="btn-block-all" class="action-btn primary">Block All</button>
                     </div>
                     <div id="blocklist-wrap" class="blocklist-wrap"></div>
                 </div>
 
-                <div class="shield-card danger-zone">
-                    <div class="shield-head">
+                <div class="shield-card danger-card">
+                    <div class="shield-row">
                         <div>
-                            <h3>Site Cookie &amp; Storage Nuke</h3>
-                            <p>Wipe cookies, localStorage, and sessionStorage for this site.</p>
+                            <h3>Nuke Site Data</h3>
+                            <p class="shield-desc">Wipe cookies, localStorage &amp; cache for this domain.</p>
                         </div>
-                        <button id="btn-nuke-site" class="action-btn danger">Nuke Data</button>
+                        <button id="btn-nuke-site" class="action-btn danger">Nuke Site</button>
                     </div>
-                    <div id="nuke-status" class="nuke-status"></div>
+                    <p id="nuke-status" class="nuke-status"></p>
                 </div>
             </section>
 
             <!-- Footer -->
-            <footer class="app-footer">
-                <span>NYSM v1.3 • Local-first &amp; zero telemetry</span>
-                <a href="https://github.com/vvarl0cks/nysm" target="_blank" rel="noopener noreferrer" class="gh-link"
-                    title="NYSM GitHub Repository" aria-label="NYSM GitHub Repository">
-                    <svg viewBox="0 0 16 16" width="15" height="15" fill="currentColor">
+            <footer class="footer">
+                <span id="footer-privacy-note">NYSM v1.4 • Local-first &amp; zero telemetry</span>
+                <a href="https://github.com/vvarl0cks" target="_blank" rel="noopener noreferrer" class="github-link"
+                    title="Built by vvarl0cks" aria-label="GitHub">
+                    <svg class="gh-icon" viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
                         <path
-                            d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.012 8.012 0 0 0 16 8c0-4.42-3.58-8-8-8z" />
+                            d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z" />
                     </svg>
                 </a>
             </footer>

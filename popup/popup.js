@@ -48,6 +48,18 @@ function getRootDomain(hostname) {
     return parts.slice(-2).join(".");
 }
 
+function formatRelativeTime(timestamp) {
+    if (!timestamp) return "Never";
+    const diffSec = Math.max(1, Math.floor((Date.now() - timestamp) / 1000));
+    if (diffSec < 60) return "Just now";
+    const diffMin = Math.floor(diffSec / 60);
+    if (diffMin < 60) return `${diffMin}m ago`;
+    const diffHr = Math.floor(diffMin / 60);
+    if (diffHr < 24) return `${diffHr}h ago`;
+    const diffDay = Math.floor(diffHr / 24);
+    return `${diffDay}d ago`;
+}
+
 function setLabelPill(id, text, level) {
     const el = document.getElementById(id);
     if (!el) return;
@@ -375,12 +387,42 @@ function renderXRayTab(state, blockedDomains) {
             });
             currentReport.blockedDomains = updated.blockedDomains;
             renderXRayTab(currentReport.state, currentReport.blockedDomains);
-            renderShieldTab(currentReport.state, currentReport.blockedDomains, currentReport.whitelistedSites);
+            renderShieldTab(
+                currentReport.state,
+                currentReport.blockedDomains,
+                currentReport.whitelistedSites,
+                currentReport.phishunt
+            );
         });
     });
 }
 
-function renderShieldTab(state, blockedDomains, whitelistedSites) {
+function renderPhishuntControls(phishunt) {
+    const cfg = phishunt || { enabled: false, lastSync: 0, count: 0, status: "Off" };
+    const toggleEl = document.getElementById("chk-phishunt-feed");
+    const statusEl = document.getElementById("phishunt-status-text");
+    const metaPill = document.getElementById("phishunt-meta-pill");
+    const footerNote = document.getElementById("footer-privacy-note");
+
+    toggleEl.checked = Boolean(cfg.enabled);
+
+    if (!cfg.enabled) {
+        statusEl.textContent = "Off • 100% zero external requests";
+        metaPill.textContent = cfg.count > 0
+            ? `Cached (Paused): ${cfg.count.toLocaleString()} indicators`
+            : "Local Cache: 0 indicators";
+        footerNote.textContent = "NYSM v1.4 • Local-first & zero telemetry";
+    } else {
+        const rel = formatRelativeTime(cfg.lastSync);
+        statusEl.textContent = `Last synced: ${rel} • ${cfg.count.toLocaleString()} indicators`;
+        metaPill.textContent = `Status: ${cfg.status || "Active"} (12h auto-sync)`;
+        footerNote.textContent = "NYSM v1.4 • Local-first + Opt-in Threat Feed";
+    }
+}
+
+function renderShieldTab(state, blockedDomains, whitelistedSites, phishunt) {
+    renderPhishuntControls(phishunt);
+
     const siteRoot = getRootDomain(state.mainHost || "");
     const isWhitelisted = (whitelistedSites || []).includes(siteRoot);
 
@@ -411,7 +453,12 @@ function renderShieldTab(state, blockedDomains, whitelistedSites) {
                     site
                 });
                 currentReport.whitelistedSites = updated.whitelistedSites;
-                renderShieldTab(currentReport.state, currentReport.blockedDomains, currentReport.whitelistedSites);
+                renderShieldTab(
+                    currentReport.state,
+                    currentReport.blockedDomains,
+                    currentReport.whitelistedSites,
+                    currentReport.phishunt
+                );
             });
         });
     }
@@ -440,7 +487,12 @@ function renderShieldTab(state, blockedDomains, whitelistedSites) {
                 });
                 currentReport.blockedDomains = updated.blockedDomains;
                 renderXRayTab(currentReport.state, currentReport.blockedDomains);
-                renderShieldTab(currentReport.state, currentReport.blockedDomains, currentReport.whitelistedSites);
+                renderShieldTab(
+                    currentReport.state,
+                    currentReport.blockedDomains,
+                    currentReport.whitelistedSites,
+                    currentReport.phishunt
+                );
             });
         });
     }
@@ -538,7 +590,8 @@ async function loadActiveTabReport() {
         state,
         cookieCount,
         blockedDomains: swReport?.blockedDomains || [],
-        whitelistedSites: swReport?.whitelistedSites || []
+        whitelistedSites: swReport?.whitelistedSites || [],
+        phishunt: swReport?.phishunt || { enabled: false, lastSync: 0, count: 0, status: "Off" }
     };
 
     document.getElementById("site-host").textContent = mainHost;
@@ -604,7 +657,12 @@ async function loadActiveTabReport() {
 
     renderNutritionLabel(state, cookieCount);
     renderXRayTab(state, currentReport.blockedDomains);
-    renderShieldTab(state, currentReport.blockedDomains, currentReport.whitelistedSites);
+    renderShieldTab(
+        state,
+        currentReport.blockedDomains,
+        currentReport.whitelistedSites,
+        currentReport.phishunt
+    );
 }
 
 function initTheme() {
@@ -618,7 +676,6 @@ document.addEventListener("DOMContentLoaded", () => {
     initTheme();
     loadActiveTabReport();
 
-    // Otomatis update saat user berpindah tab atau halaman selesai memuat URL baru
     let reloadTimer = null;
     const scheduleReportSync = (delay = 180) => {
         clearTimeout(reloadTimer);
@@ -666,7 +723,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const dateStr = new Date().toISOString().slice(0, 10);
         const payload = {
             tool: "NYSM — Now You Snoop Me",
-            version: "1.3.0",
+            version: "1.4.0",
             exportedAt: new Date().toISOString(),
             target: currentReport.state.mainUrl,
             cookiesCount: currentReport.cookieCount,
@@ -674,7 +731,13 @@ document.addEventListener("DOMContentLoaded", () => {
             domSignals: currentReport.state.domSignals,
             connections: Object.values(currentReport.state.requests || {}),
             blockedDomains: currentReport.blockedDomains,
-            whitelistedSites: currentReport.whitelistedSites
+            whitelistedSites: currentReport.whitelistedSites,
+            threatIntelFeed: {
+                provider: "phishunt.io",
+                enabled: currentReport.phishunt?.enabled || false,
+                indicatorsCount: currentReport.phishunt?.count || 0,
+                lastSync: currentReport.phishunt?.lastSync || null
+            }
         };
 
         const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
@@ -714,6 +777,49 @@ document.addEventListener("DOMContentLoaded", () => {
         if (currentReport) renderXRayTab(currentReport.state, currentReport.blockedDomains);
     });
 
+    // Opt-In Phishunt Threat Intelligence Feed handlers
+    document.getElementById("chk-phishunt-feed").addEventListener("change", async (e) => {
+        const enabled = e.target.checked;
+        const statusEl = document.getElementById("phishunt-status-text");
+        const syncBtn = document.getElementById("btn-sync-phishunt");
+        if (enabled) {
+            statusEl.textContent = "Syncing Phishunt.io feed...";
+            syncBtn.disabled = true;
+        }
+
+        const res = await chrome.runtime.sendMessage({
+            type: "TOGGLE_PHISHUNT_FEED",
+            enabled
+        });
+
+        syncBtn.disabled = false;
+        if (currentReport) {
+            currentReport.phishunt = res?.phishunt;
+            renderPhishuntControls(currentReport.phishunt);
+            loadActiveTabReport();
+        }
+    });
+
+    document.getElementById("btn-sync-phishunt").addEventListener("click", async () => {
+        const syncBtn = document.getElementById("btn-sync-phishunt");
+        const statusEl = document.getElementById("phishunt-status-text");
+        syncBtn.disabled = true;
+        syncBtn.textContent = "Syncing...";
+        statusEl.textContent = "Fetching latest Phishunt.io indicators...";
+
+        const res = await chrome.runtime.sendMessage({
+            type: "SYNC_PHISHUNT_NOW"
+        });
+
+        syncBtn.disabled = false;
+        syncBtn.textContent = "Sync Now";
+        if (currentReport) {
+            currentReport.phishunt = res?.phishunt;
+            renderPhishuntControls(currentReport.phishunt);
+            loadActiveTabReport();
+        }
+    });
+
     document.getElementById("btn-whitelist-site").addEventListener("click", async () => {
         if (!currentReport?.state?.mainHost) return;
         const updated = await chrome.runtime.sendMessage({
@@ -721,7 +827,12 @@ document.addEventListener("DOMContentLoaded", () => {
             site: currentReport.state.mainHost
         });
         currentReport.whitelistedSites = updated.whitelistedSites;
-        renderShieldTab(currentReport.state, currentReport.blockedDomains, currentReport.whitelistedSites);
+        renderShieldTab(
+            currentReport.state,
+            currentReport.blockedDomains,
+            currentReport.whitelistedSites,
+            currentReport.phishunt
+        );
     });
 
     document.getElementById("btn-block-all").addEventListener("click", async () => {
@@ -737,7 +848,12 @@ document.addEventListener("DOMContentLoaded", () => {
         });
         currentReport.blockedDomains = updated.blockedDomains;
         renderXRayTab(currentReport.state, currentReport.blockedDomains);
-        renderShieldTab(currentReport.state, currentReport.blockedDomains, currentReport.whitelistedSites);
+        renderShieldTab(
+            currentReport.state,
+            currentReport.blockedDomains,
+            currentReport.whitelistedSites,
+            currentReport.phishunt
+        );
     });
 
     document.getElementById("btn-nuke-site").addEventListener("click", async () => {

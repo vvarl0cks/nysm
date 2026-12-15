@@ -1,17 +1,18 @@
 # NYSM — Now You Snoop Me
 
-**Privacy Nutrition Label, Real-Time Network X-Ray, Proactive Phishing & Credential Guard, Fingerprinting Trap Detector, Dark Pattern Sniffer & Tracker Blocker.**
+**Privacy Nutrition Label, Real-Time Network X-Ray, Proactive Phishing & Credential Guard, Opt-In Threat Intelligence Feed, Fingerprinting Trap Detector, Dark Pattern Sniffer & Tracker Blocker.**
 
-NYSM is a lightweight, local-first Manifest V3 browser extension that exposes hidden trackers, server jurisdictions, browser fingerprinting probes, deceptive dark patterns, and phishing impersonation traps in real time—with **zero telemetry** and **zero external backend dependencies**.
+NYSM is a lightweight, local-first Manifest V3 browser extension that exposes hidden trackers, server jurisdictions, browser fingerprinting probes, deceptive dark patterns, and phishing impersonation traps in real time—with **zero telemetry** and **100% zero external requests by default**.
 
 ---
 
-## Key Features (`v1.3.0`)
+## Key Features (`v1.4.0`)
 
-### 1. Proactive Phishing & Credential Guard (`v1.3.0`)
+### 1. Proactive Phishing & Credential Guard + Opt-In Threat Feed (`v1.4.0`)
+* **Opt-In Phishunt.io Threat Intelligence Feed (Default OFF)**: Disabled by default to preserve strict 100% offline / zero-external-request privacy. When toggled ON in **Shield & Nuke**, NYSM periodically syncs active phishing indicators in the background (every 12 hours or via **Sync Now**) and performs `O(1)` local-only lookups without ever sending your browsing history to external servers.
 * **Multi-Signal Local Phishing Engine**: Detects IDN homograph / punycode domains (`xn--`), raw IP login hosts, unencrypted HTTP credential forms, cross-origin form actions, Telegram/Discord webhook exfiltration, deceptive subdomains, and brand impersonation (including protected brands hosted on free subdomains such as `blogspot.com`, `vercel.app`, `pages.dev`, `github.io`, etc.).
 * **In-Page Shadow DOM Alert Banner**: Injects an isolated high-contrast warning banner at the top of high-risk phishing pages with specific detection reasons and a one-click **Leave Site Safely** button.
-* **Toolbar Badge Alerts & Score Override**: Automatically displays a red `!` (Danger) or amber `?` (Caution) badge on the extension icon and caps the site's Privacy & Safety Grade to **Grade F (`<= 25/100`)** when high-risk phishing signals are detected.
+* **Toolbar Badge Alerts & Score Override**: Automatically displays a red `!` (Danger) or amber `?` (Caution) badge on the extension icon and caps the site's Privacy & Safety Grade to **Grade F (`<= 25/100`)** when high-risk phishing signals or threat feed matches are detected.
 
 ### 2. Privacy Nutrition Label & Security Audit
 * **Instant A–F Privacy & Safety Grade**: Scores websites (`0–100`) across transport security, trackers, cookies, fingerprinting vectors, dark patterns, and phishing safety.
@@ -39,9 +40,9 @@ NYSM is a lightweight, local-first Manifest V3 browser extension that exposes hi
 
 ```text
 nysm/
-├── manifest.json                 # Manifest V3 configuration (v1.3.0)
+├── manifest.json                 # Manifest V3 configuration (v1.4.0)
 ├── background/
-│   └── service-worker.js         # Network X-Ray, GeoIP resolver, DNR rules & badge alerts
+│   └── service-worker.js         # Network X-Ray, GeoIP resolver, Opt-in Phishunt feed sync, DNR rules & badge alerts
 ├── content/
 │   ├── fp-hook.js                # MAIN-world Canvas/WebGL/Audio fingerprinting hooks
 │   └── detector.js               # Phishing Guard, Shadow DOM banner, DOM & dark pattern scanner
@@ -75,6 +76,11 @@ nysm/
 
 ## Changelog
 
+### `v1.4.0`
+* Added **Opt-In Phishunt.io Threat Intelligence Feed** (Default **OFF** / 100% zero external requests) with transparent sync status, local indicator cache, 12-hour background alarm sync, and manual **Sync Now** control in **Shield & Nuke**.
+* Added automatic in-page Shadow DOM banner trigger when an active tab matches an indicator in the local Phishunt cache.
+* Enhanced JSON audit export metadata to include Threat Intelligence Feed status.
+
 ### `v1.3.0`
 * Added **Proactive Phishing & Credential Guard** with local detection for IDN homographs, raw IP hosts, HTTP credential forms, webhook/cross-origin exfiltration, and protected brand impersonation on free hosting subdomains.
 * Added isolated **Shadow DOM in-page warning banner** with **Leave Site Safely** action and automatic toolbar badge alerts (`!` / `?`).
@@ -95,7 +101,7 @@ nysm/
 
 ## Privacy Policy
 
-NYSM operates strictly on your local device. Browsing history, inspected URLs, DOM signals, and audit reports are **never** transmitted to any external analytics or telemetry server.
+NYSM operates strictly on your local device. Browsing history, inspected URLs, DOM signals, and audit reports are **never** transmitted to any external analytics or telemetry server. The optional Phishunt.io threat feed is disabled by default and only downloads public indicator lists locally when explicitly enabled by the user.
 
 ## License
 
