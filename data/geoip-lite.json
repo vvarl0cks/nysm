@@ -1,0 +1,148 @@
+{
+    "prefixes": [
+        {
+            "prefix": "104.16.",
+            "country": "US",
+            "flag": "🇺🇸",
+            "org": "Cloudflare, Inc."
+        },
+        {
+            "prefix": "104.17.",
+            "country": "US",
+            "flag": "🇺🇸",
+            "org": "Cloudflare, Inc."
+        },
+        {
+            "prefix": "104.18.",
+            "country": "US",
+            "flag": "🇺🇸",
+            "org": "Cloudflare, Inc."
+        },
+        {
+            "prefix": "172.67.",
+            "country": "US",
+            "flag": "🇺🇸",
+            "org": "Cloudflare, Inc."
+        },
+        {
+            "prefix": "142.250.",
+            "country": "US",
+            "flag": "🇺🇸",
+            "org": "Google LLC"
+        },
+        {
+            "prefix": "172.217.",
+            "country": "US",
+            "flag": "🇺🇸",
+            "org": "Google LLC"
+        },
+        {
+            "prefix": "34.102.",
+            "country": "US",
+            "flag": "🇺🇸",
+            "org": "Google Cloud"
+        },
+        {
+            "prefix": "13.224.",
+            "country": "US",
+            "flag": "🇺🇸",
+            "org": "Amazon CloudFront"
+        },
+        {
+            "prefix": "13.250.",
+            "country": "SG",
+            "flag": "🇸🇬",
+            "org": "AWS Asia Pacific (SG)"
+        },
+        {
+            "prefix": "52.74.",
+            "country": "SG",
+            "flag": "🇸🇬",
+            "org": "AWS Asia Pacific (SG)"
+        },
+        {
+            "prefix": "18.136.",
+            "country": "SG",
+            "flag": "🇸🇬",
+            "org": "AWS Asia Pacific (SG)"
+        },
+        {
+            "prefix": "47.241.",
+            "country": "SG",
+            "flag": "🇸🇬",
+            "org": "Alibaba Cloud (SG)"
+        },
+        {
+            "prefix": "47.88.",
+            "country": "SG",
+            "flag": "🇸🇬",
+            "org": "Alibaba Cloud (SG)"
+        },
+        {
+            "prefix": "103.111.",
+            "country": "SG",
+            "flag": "🇸🇬",
+            "org": "Shopee / Sea Infra (SG)"
+        },
+        {
+            "prefix": "103.115.",
+            "country": "ID",
+            "flag": "🇮🇩",
+            "org": "APNIC / Indonesia Cloud"
+        },
+        {
+            "prefix": "103.10.",
+            "country": "ID",
+            "flag": "🇮🇩",
+            "org": "Indonesia Network"
+        },
+        {
+            "prefix": "103.28.",
+            "country": "ID",
+            "flag": "🇮🇩",
+            "org": "Indonesia Cloud / Telkom"
+        },
+        {
+            "prefix": "114.124.",
+            "country": "ID",
+            "flag": "🇮🇩",
+            "org": "Telkomsel Indonesia"
+        },
+        {
+            "prefix": "157.240.",
+            "country": "US",
+            "flag": "🇺🇸",
+            "org": "Meta Platforms, Inc."
+        },
+        {
+            "prefix": "185.199.",
+            "country": "US",
+            "flag": "🇺🇸",
+            "org": "GitHub / Fastly CDN"
+        },
+        {
+            "prefix": "151.101.",
+            "country": "US",
+            "flag": "🇺🇸",
+            "org": "Fastly CDN"
+        },
+        {
+            "prefix": "23.200.",
+            "country": "US",
+            "flag": "🇺🇸",
+            "org": "Akamai Technologies"
+        },
+        {
+            "prefix": "76.76.21.",
+            "country": "US",
+            "flag": "🇺🇸",
+            "org": "Vercel Inc."
+        },
+        {
+            "prefix": "103.",
+            "country": "APAC",
+            "flag": "🌏",
+            "org": "APNIC Asia-Pacific"
+        }
+    ]
+}

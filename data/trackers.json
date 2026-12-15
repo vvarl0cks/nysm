@@ -1,0 +1,122 @@
+{
+    "categories": {
+        "Advertising": {
+            "weight": 8,
+            "risk": "high"
+        },
+        "Fingerprinting": {
+            "weight": 12,
+            "risk": "critical"
+        },
+        "Session Replay": {
+            "weight": 10,
+            "risk": "high"
+        },
+        "Analytics": {
+            "weight": 4,
+            "risk": "medium"
+        },
+        "Social": {
+            "weight": 5,
+            "risk": "medium"
+        },
+        "CDN / Infra": {
+            "weight": 0,
+            "risk": "safe"
+        }
+    },
+    "domains": {
+        "doubleclick.net": {
+            "owner": "Google Ads",
+            "category": "Advertising"
+        },
+        "googlesyndication.com": {
+            "owner": "Google AdSense",
+            "category": "Advertising"
+        },
+        "google-analytics.com": {
+            "owner": "Google Analytics",
+            "category": "Analytics"
+        },
+        "googletagmanager.com": {
+            "owner": "Google Tag Manager",
+            "category": "Analytics"
+        },
+        "facebook.net": {
+            "owner": "Meta Pixel",
+            "category": "Social"
+        },
+        "connect.facebook.net": {
+            "owner": "Meta Pixel",
+            "category": "Social"
+        },
+        "tiktok.com": {
+            "owner": "ByteDance / TikTok Pixel",
+            "category": "Advertising"
+        },
+        "analytics.tiktok.com": {
+            "owner": "ByteDance / TikTok Pixel",
+            "category": "Analytics"
+        },
+        "hotjar.com": {
+            "owner": "Hotjar",
+            "category": "Session Replay"
+        },
+        "fullstory.com": {
+            "owner": "FullStory",
+            "category": "Session Replay"
+        },
+        "clarity.ms": {
+            "owner": "Microsoft Clarity",
+            "category": "Session Replay"
+        },
+        "mixpanel.com": {
+            "owner": "Mixpanel",
+            "category": "Analytics"
+        },
+        "segment.io": {
+            "owner": "Twilio Segment",
+            "category": "Analytics"
+        },
+        "criteo.com": {
+            "owner": "Criteo",
+            "category": "Advertising"
+        },
+        "taboola.com": {
+            "owner": "Taboola",
+            "category": "Advertising"
+        },
+        "outbrain.com": {
+            "owner": "Outbrain",
+            "category": "Advertising"
+        },
+        "fingerprintjs.com": {
+            "owner": "FingerprintJS",
+            "category": "Fingerprinting"
+        },
+        "fpjs.io": {
+            "owner": "FingerprintJS",
+            "category": "Fingerprinting"
+        },
+        "cloudflare.com": {
+            "owner": "Cloudflare",
+            "category": "CDN / Infra"
+        },
+        "jsdelivr.net": {
+            "owner": "jsDelivr CDN",
+            "category": "CDN / Infra"
+        },
+        "unpkg.com": {
+            "owner": "UNPKG CDN",
+            "category": "CDN / Infra"
+        },
+        "amazonaws.com": {
+            "owner": "Amazon AWS",
+            "category": "CDN / Infra"
+        },
+        "akamaihd.net": {
+            "owner": "Akamai",
+            "category": "CDN / Infra"
+        }
+    }
+}

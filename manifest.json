@@ -1,0 +1,60 @@
+{
+    "manifest_version": 3,
+    "name": "NYSM — Now You Snoop Me",
+    "version": "1.2.0",
+    "description": "Privacy Nutrition Label, Real-Time Network X-Ray, Fingerprinting Trap Detector, Dark Pattern Sniffer & Tracker Blocker.",
+    "permissions": [
+        "activeTab",
+        "tabs",
+        "storage",
+        "webRequest",
+        "declarativeNetRequest",
+        "cookies",
+        "scripting",
+        "sidePanel",
+        "downloads"
+    ],
+    "host_permissions": [
+        "<all_urls>"
+    ],
+    "background": {
+        "service_worker": "background/service-worker.js"
+    },
+    "action": {
+        "default_title": "Open NYSM Privacy X-Ray",
+        "default_icon": {
+            "16": "icons/icon-16.png",
+            "48": "icons/icon-48.png",
+            "128": "icons/icon-128.png"
+        }
+    },
+    "side_panel": {
+        "default_path": "popup/popup.html"
+    },
+    "content_scripts": [
+        {
+            "matches": [
+                "<all_urls>"
+            ],
+            "js": [
+                "content/fp-hook.js"
+            ],
+            "run_at": "document_start",
+            "world": "MAIN"
+        },
+        {
+            "matches": [
+                "<all_urls>"
+            ],
+            "js": [
+                "content/detector.js"
+            ],
+            "run_at": "document_idle"
+        }
+    ],
+    "icons": {
+        "16": "icons/icon-16.png",
+        "48": "icons/icon-48.png",
+        "128": "icons/icon-128.png"
+    }
+}
