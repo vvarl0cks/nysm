@@ -50,8 +50,9 @@
 html,
 body {
     width: 100%;
-    min-width: 340px;
+    min-width: 320px;
     min-height: 100vh;
+    overflow-x: hidden;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
     background: var(--bg-page);
     color: var(--text-main);
@@ -65,6 +66,7 @@ body {
 
 /* Soft RGB animated border wrapper */
 .rgb-shell {
+    width: 100%;
     min-height: 100vh;
     padding: 3px;
     background: linear-gradient(135deg, #f4a261, #e76f51, #2a9d8f, #457b9d, #9b5de5);
@@ -87,9 +89,10 @@ body {
 }
 
 .app-container {
+    width: 100%;
     min-height: calc(100vh - 6px);
     background: var(--bg-page);
-    padding: 14px;
+    padding: 12px;
     display: flex;
     flex-direction: column;
     gap: 12px;
@@ -106,44 +109,65 @@ body {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
+    gap: 6px;
 }
 
 .brand {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
+    min-width: 0;
+    flex: 1;
+}
+
+.brand>div:last-child {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
 }
 
 .logo-badge {
     background: var(--text-main);
     color: var(--bg-card);
     font-weight: 800;
-    font-size: 11px;
+    font-size: 10.5px;
     letter-spacing: 0.06em;
-    padding: 7px 8px;
+    padding: 6px 7px;
     border-radius: 8px;
+    flex-shrink: 0;
 }
 
 .brand-title {
-    font-size: 15px;
+    font-size: 14px;
     font-weight: 700;
+    line-height: 1.15;
     letter-spacing: -0.01em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .brand-sub {
-    font-size: 11px;
+    font-size: 10.5px;
+    line-height: 1.2;
+    margin-top: 2px;
     color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .topbar-actions {
     display: flex;
-    gap: 6px;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 0;
 }
 
 .icon-btn {
-    width: 32px;
-    height: 32px;
+    width: 30px;
+    height: 30px;
     border-radius: 8px;
     border: 1px solid var(--border-color);
     background: var(--bg-card);
@@ -279,6 +303,7 @@ body {
     display: flex;
     flex-direction: column;
     gap: 5px;
+    min-width: 0;
 }
 
 .verdict-badge {
@@ -419,6 +444,7 @@ body {
     border-radius: 6px;
     background: var(--bg-subtle);
     color: var(--text-main);
+    flex-shrink: 0;
 }
 
 .label-val.safe {
@@ -506,7 +532,7 @@ body {
     gap: 6px;
 }
 
-.domain-row {
+.domain-list>div {
     background: var(--bg-card);
     border: 1px solid var(--border-color);
     border-radius: 9px;
@@ -515,13 +541,31 @@ body {
     align-items: center;
     justify-content: space-between;
     gap: 8px;
+    min-width: 0;
+}
+
+.domain-top {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+    flex: 1;
+}
+
+.flag-badge {
+    font-size: 15px;
+    line-height: 1;
+    flex-shrink: 0;
 }
 
 .domain-meta {
     min-width: 0;
+    flex: 1;
 }
 
+.domain-host,
 .domain-name {
+    display: block;
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     font-size: 11.5px;
     font-weight: 700;
@@ -531,8 +575,13 @@ body {
 }
 
 .domain-sub {
+    display: block;
     font-size: 10.5px;
     color: var(--text-muted);
+    margin-top: 1px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .domain-actions {
@@ -542,6 +591,7 @@ body {
     flex-shrink: 0;
 }
 
+.badge-party,
 .pill-tag {
     font-size: 10px;
     font-weight: 700;
@@ -549,25 +599,36 @@ body {
     border-radius: 999px;
     background: var(--bg-subtle);
     color: var(--text-muted);
+    white-space: nowrap;
 }
 
+.badge-party.tracker,
 .pill-tag.tracker {
     background: var(--danger-bg);
     color: var(--danger-text);
 }
 
-.mini-block-btn {
+.domain-list button {
+    appearance: none;
+    -webkit-appearance: none;
     border: 1px solid var(--border-color);
     background: var(--bg-subtle);
     color: var(--text-main);
+    font-family: inherit;
     font-size: 10.5px;
     font-weight: 700;
-    padding: 3px 8px;
+    padding: 4px 9px;
     border-radius: 6px;
     cursor: pointer;
+    flex-shrink: 0;
+    transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
 
-.mini-block-btn.blocked {
+.domain-list button:hover {
+    background: var(--border-color);
+}
+
+.domain-list button.blocked {
     background: var(--danger-bg);
     color: var(--danger-text);
     border-color: transparent;
@@ -710,8 +771,7 @@ body {
     cursor: pointer;
 }
 
-.chip-wrap,
-.blocklist-wrap {
+.chip-wrap {
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
@@ -735,6 +795,54 @@ body {
     color: var(--accent-danger);
     font-weight: 800;
     cursor: pointer;
+}
+
+/* Blocked Domains List inside Shield & Nuke */
+.blocklist-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.blocklist-wrap>div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    min-width: 0;
+}
+
+.blocklist-wrap>div>span {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.blocklist-wrap button {
+    appearance: none;
+    -webkit-appearance: none;
+    border: 1px solid var(--border-color);
+    background: var(--bg-card);
+    color: var(--accent-danger);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 6px;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.blocklist-wrap button:hover {
+    background: var(--danger-bg);
+    border-color: transparent;
 }
 
 .nuke-status {
