@@ -673,6 +673,28 @@ function initTheme() {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
+
+    const btnAbout = document.getElementById("btn-about");
+    const btnCloseAbout = document.getElementById("btn-close-about");
+    const mainAuditView = document.getElementById("main-audit-view");
+    const aboutView = document.getElementById("about-view");
+
+    function setAboutOpen(isOpen) {
+        aboutView.classList.toggle("hidden", !isOpen);
+        mainAuditView.classList.toggle("hidden", isOpen);
+        btnAbout.classList.toggle("active-info", isOpen);
+        btnAbout.setAttribute("aria-pressed", String(isOpen));
+    }
+
+    btnAbout.addEventListener("click", () => {
+        const isCurrentlyOpen = !aboutView.classList.contains("hidden");
+        setAboutOpen(!isCurrentlyOpen);
+    });
+
+    btnCloseAbout.addEventListener("click", () => {
+        setAboutOpen(false);
+    });
+
     initTheme();
     loadActiveTabReport();
 

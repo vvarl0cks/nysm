@@ -48,213 +48,293 @@
                                 d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" />
                         </svg>
                     </button>
+                    <button id="btn-about" class="icon-btn" title="About NYSM" aria-label="About NYSM"
+                        aria-pressed="false">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="10" />
+                            <line x1="12" y1="16" x2="12" y2="12" />
+                            <line x1="12" y1="8" x2="12.01" y2="8" />
+                        </svg>
+                    </button>
                 </div>
             </header>
 
-            <!-- Site Score Hero Card -->
-            <section class="hero-card">
-                <div class="site-row">
-                    <div class="site-host-wrap">
-                        <span id="host-lock-icon" class="lock-icon"></span>
-                        <span id="site-host" class="site-host">Loading...</span>
-                    </div>
-                    <span id="audit-pill" class="audit-pill active">AUDITING TAB</span>
-                </div>
-
-                <div class="score-layout">
-                    <div id="grade-box" class="grade-box grade-a">
-                        <span class="grade-label">GRADE</span>
-                        <span id="grade-letter" class="grade-letter">A</span>
-                        <span id="grade-score" class="grade-score">100/100</span>
-                    </div>
-                    <div class="verdict-wrap">
-                        <div id="verdict-badge" class="verdict-badge safe">Minimal Surveillance</div>
-                        <p id="verdict-desc" class="verdict-desc">
-                            Analyzing active connections, phishing risk, and tracker footprints...
-                        </p>
-                    </div>
-                </div>
-
-                <div class="grade-legend">
-                    <span><strong>A</strong> 85–100 Safe</span>
-                    <span><strong>B</strong> 70–84 Low</span>
-                    <span><strong>C</strong> 55–69 Fair</span>
-                    <span><strong>D–F</strong> &lt;55 Risk</span>
-                </div>
-            </section>
-
-            <!-- Quick Metrics Strip -->
-            <section class="stats-grid">
-                <div class="stat-box">
-                    <span id="stat-domains" class="stat-num">0</span>
-                    <span class="stat-label">Domains</span>
-                </div>
-                <div class="stat-box">
-                    <span id="stat-trackers" class="stat-num danger-text">0</span>
-                    <span class="stat-label">Trackers</span>
-                </div>
-                <div class="stat-box">
-                    <span id="stat-cookies" class="stat-num">0</span>
-                    <span class="stat-label">Cookies</span>
-                </div>
-                <div class="stat-box">
-                    <span id="stat-regions" class="stat-num">0</span>
-                    <span class="stat-label">Regions</span>
-                </div>
-            </section>
-
-            <!-- Navigation Tabs -->
-            <nav class="tabs">
-                <button class="tab-btn active" data-tab="nutrition">Nutrition Label</button>
-                <button class="tab-btn" data-tab="xray">Network X-Ray</button>
-                <button class="tab-btn" data-tab="shield">Shield &amp; Nuke</button>
-            </nav>
-
-            <!-- Tab 1: Privacy Nutrition Label -->
-            <section id="tab-nutrition" class="tab-panel active">
-                <div class="label-list">
-                    <div class="label-item">
-                        <span class="label-key">HTTPS Encryption</span>
-                        <span id="val-https" class="label-val safe">Checking...</span>
-                    </div>
-                    <div class="label-item">
-                        <span class="label-key">HSTS (Strict-Transport)</span>
-                        <span id="val-hsts" class="label-val warn">Checking...</span>
-                    </div>
-                    <div class="label-item">
-                        <span class="label-key">CSP (Content-Security-Policy)</span>
-                        <span id="val-csp" class="label-val warn">Checking...</span>
-                    </div>
-                    <div class="label-item">
-                        <span class="label-key">Clickjacking Guard (X-Frame)</span>
-                        <span id="val-xframe" class="label-val warn">Checking...</span>
+            <!-- Main Audit View -->
+            <div id="main-audit-view" class="main-audit-view">
+                <!-- Site Score Hero Card -->
+                <section class="hero-card">
+                    <div class="site-row">
+                        <div class="site-host-wrap">
+                            <span id="host-lock-icon" class="lock-icon"></span>
+                            <span id="site-host" class="site-host">Loading...</span>
+                        </div>
+                        <span id="audit-pill" class="audit-pill active">AUDITING TAB</span>
                     </div>
 
-                    <div class="section-divider">PHISHING, FINGERPRINTING &amp; DARK PATTERNS</div>
-
-                    <div class="label-item">
-                        <span class="label-key">Phishing &amp; Credential Guard</span>
-                        <span id="val-phishing" class="label-val safe">Verified Safe</span>
-                    </div>
-                    <div class="label-item">
-                        <span class="label-key">Device Fingerprinting Probe</span>
-                        <span id="val-fp" class="label-val safe">None Detected</span>
-                    </div>
-                    <div class="label-item">
-                        <span class="label-key">Pre-Ticked Consent Boxes</span>
-                        <span id="val-preticked" class="label-val safe">None Detected</span>
-                    </div>
-                    <div class="label-item">
-                        <span class="label-key">Form Input / Replay Sniffer</span>
-                        <span id="val-formsniff" class="label-val safe">Clean</span>
-                    </div>
-
-                    <div class="section-divider">DATA COLLECTION &amp; DOM SIGNALS</div>
-
-                    <div class="label-item">
-                        <span class="label-key">Active Site Cookies</span>
-                        <span id="val-cookies" class="label-val">0 cookies</span>
-                    </div>
-                    <div class="label-item">
-                        <span class="label-key">Local / Session Storage</span>
-                        <span id="val-storage" class="label-val">0 keys</span>
-                    </div>
-                    <div class="label-item">
-                        <span class="label-key">Hidden 1x1 Tracking Pixels</span>
-                        <span id="val-pixels" class="label-val safe">None detected</span>
-                    </div>
-                </div>
-            </section>
-
-            <!-- Tab 2: Network X-Ray & Route Map -->
-            <section id="tab-xray" class="tab-panel">
-                <div class="xray-toolbar">
-                    <div class="view-switch">
-                        <button id="view-list-btn" class="switch-btn">List</button>
-                        <button id="view-map-btn" class="switch-btn active">Route Map</button>
-                    </div>
-                    <label class="filter-toggle">
-                        <input type="checkbox" id="chk-trackers-only" />
-                        <span>Trackers only</span>
-                    </label>
-                </div>
-
-                <!-- Visual SVG Network Route Map -->
-                <div id="route-map-card" class="route-map-card">
-                    <svg id="network-route-svg" viewBox="0 0 388 220" width="100%" height="220"></svg>
-                    <div id="map-node-detail" class="map-node-detail">Click any server node to inspect destination
-                        details</div>
-                </div>
-
-                <div id="domain-list" class="domain-list"></div>
-            </section>
-
-            <!-- Tab 3: Shield, Threat Intel Feed & Nuke Controls -->
-            <section id="tab-shield" class="tab-panel">
-                <!-- Opt-In Phishunt Threat Intelligence Feed -->
-                <div class="shield-card">
-                    <div class="shield-row">
-                        <div>
-                            <h3>Phishunt.io Threat Feed</h3>
-                            <p id="phishunt-status-text" class="shield-desc">
-                                Off • 100% zero external requests
+                    <div class="score-layout">
+                        <div id="grade-box" class="grade-box grade-a">
+                            <span class="grade-label">GRADE</span>
+                            <span id="grade-letter" class="grade-letter">A</span>
+                            <span id="grade-score" class="grade-score">100/100</span>
+                        </div>
+                        <div class="verdict-wrap">
+                            <div id="verdict-badge" class="verdict-badge safe">Minimal Surveillance</div>
+                            <p id="verdict-desc" class="verdict-desc">
+                                Analyzing active connections, phishing risk, and tracker footprints...
                             </p>
                         </div>
-                        <label class="switch-toggle" title="Enable Opt-In Phishunt Threat Intel Sync">
-                            <input type="checkbox" id="chk-phishunt-feed" />
-                            <span class="switch-slider"></span>
+                    </div>
+
+                    <div class="grade-legend">
+                        <span><strong>A</strong> 85–100 Safe</span>
+                        <span><strong>B</strong> 70–84 Low</span>
+                        <span><strong>C</strong> 55–69 Fair</span>
+                        <span><strong>D–F</strong> &lt;55 Risk</span>
+                    </div>
+                </section>
+
+                <!-- Quick Metrics Strip -->
+                <section class="stats-grid">
+                    <div class="stat-box">
+                        <span id="stat-domains" class="stat-num">0</span>
+                        <span class="stat-label">Domains</span>
+                    </div>
+                    <div class="stat-box">
+                        <span id="stat-trackers" class="stat-num danger-text">0</span>
+                        <span class="stat-label">Trackers</span>
+                    </div>
+                    <div class="stat-box">
+                        <span id="stat-cookies" class="stat-num">0</span>
+                        <span class="stat-label">Cookies</span>
+                    </div>
+                    <div class="stat-box">
+                        <span id="stat-regions" class="stat-num">0</span>
+                        <span class="stat-label">Regions</span>
+                    </div>
+                </section>
+
+                <!-- Navigation Tabs -->
+                <nav class="tabs">
+                    <button class="tab-btn active" data-tab="nutrition">Nutrition Label</button>
+                    <button class="tab-btn" data-tab="xray">Network X-Ray</button>
+                    <button class="tab-btn" data-tab="shield">Shield &amp; Nuke</button>
+                </nav>
+
+                <!-- Tab 1: Privacy Nutrition Label -->
+                <section id="tab-nutrition" class="tab-panel active">
+                    <div class="label-list">
+                        <div class="label-item">
+                            <span class="label-key">HTTPS Encryption</span>
+                            <span id="val-https" class="label-val safe">Checking...</span>
+                        </div>
+                        <div class="label-item">
+                            <span class="label-key">HSTS (Strict-Transport)</span>
+                            <span id="val-hsts" class="label-val warn">Checking...</span>
+                        </div>
+                        <div class="label-item">
+                            <span class="label-key">CSP (Content-Security-Policy)</span>
+                            <span id="val-csp" class="label-val warn">Checking...</span>
+                        </div>
+                        <div class="label-item">
+                            <span class="label-key">Clickjacking Guard (X-Frame)</span>
+                            <span id="val-xframe" class="label-val warn">Checking...</span>
+                        </div>
+
+                        <div class="section-divider">PHISHING, FINGERPRINTING &amp; DARK PATTERNS</div>
+
+                        <div class="label-item">
+                            <span class="label-key">Phishing &amp; Credential Guard</span>
+                            <span id="val-phishing" class="label-val safe">Verified Safe</span>
+                        </div>
+                        <div class="label-item">
+                            <span class="label-key">Device Fingerprinting Probe</span>
+                            <span id="val-fp" class="label-val safe">None Detected</span>
+                        </div>
+                        <div class="label-item">
+                            <span class="label-key">Pre-Ticked Consent Boxes</span>
+                            <span id="val-preticked" class="label-val safe">None Detected</span>
+                        </div>
+                        <div class="label-item">
+                            <span class="label-key">Form Input / Replay Sniffer</span>
+                            <span id="val-formsniff" class="label-val safe">Clean</span>
+                        </div>
+
+                        <div class="section-divider">DATA COLLECTION &amp; DOM SIGNALS</div>
+
+                        <div class="label-item">
+                            <span class="label-key">Active Site Cookies</span>
+                            <span id="val-cookies" class="label-val">0 cookies</span>
+                        </div>
+                        <div class="label-item">
+                            <span class="label-key">Local / Session Storage</span>
+                            <span id="val-storage" class="label-val">0 keys</span>
+                        </div>
+                        <div class="label-item">
+                            <span class="label-key">Hidden 1x1 Tracking Pixels</span>
+                            <span id="val-pixels" class="label-val safe">None detected</span>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Tab 2: Network X-Ray & Route Map -->
+                <section id="tab-xray" class="tab-panel">
+                    <div class="xray-toolbar">
+                        <div class="view-switch">
+                            <button id="view-list-btn" class="switch-btn">List</button>
+                            <button id="view-map-btn" class="switch-btn active">Route Map</button>
+                        </div>
+                        <label class="filter-toggle">
+                            <input type="checkbox" id="chk-trackers-only" />
+                            <span>Trackers only</span>
                         </label>
                     </div>
-                    <div class="feed-actions-row">
-                        <span id="phishunt-meta-pill" class="feed-meta-pill">Local Cache: 0 indicators</span>
-                        <button id="btn-sync-phishunt" class="secondary-mini-btn">Sync Now</button>
+
+                    <div id="route-map-card" class="route-map-card">
+                        <svg id="network-route-svg" viewBox="0 0 388 220" width="100%" height="220"></svg>
+                        <div id="map-node-detail" class="map-node-detail">Click any server node to inspect destination
+                            details</div>
                     </div>
+
+                    <div id="domain-list" class="domain-list"></div>
+                </section>
+
+                <!-- Tab 3: Shield, Threat Intel Feed & Nuke Controls -->
+                <section id="tab-shield" class="tab-panel">
+                    <div class="shield-card">
+                        <div class="shield-row">
+                            <div>
+                                <h3>Phishunt.io Threat Feed</h3>
+                                <p id="phishunt-status-text" class="shield-desc">
+                                    Off • 100% zero external requests
+                                </p>
+                            </div>
+                            <label class="switch-toggle" title="Enable Opt-In Phishunt Threat Intel Sync">
+                                <input type="checkbox" id="chk-phishunt-feed" />
+                                <span class="switch-slider"></span>
+                            </label>
+                        </div>
+                        <div class="feed-actions-row">
+                            <span id="phishunt-meta-pill" class="feed-meta-pill">Local Cache: 0 indicators</span>
+                            <button id="btn-sync-phishunt" class="secondary-mini-btn">Sync Now</button>
+                        </div>
+                    </div>
+
+                    <div class="shield-card">
+                        <div class="shield-row">
+                            <div>
+                                <h3>Site Whitelist (Pause Shield)</h3>
+                                <p class="shield-desc">Allow trackers on the current trusted website.</p>
+                            </div>
+                            <button id="btn-whitelist-site" class="action-btn secondary">Trust Site</button>
+                        </div>
+                        <div id="whitelist-tags" class="chip-wrap"></div>
+                    </div>
+
+                    <div class="shield-card">
+                        <div class="shield-row">
+                            <div>
+                                <h3>One-Click Tracker Shield</h3>
+                                <p class="shield-desc">Block all detected trackers on this site.</p>
+                            </div>
+                            <button id="btn-block-all" class="action-btn primary">Block All</button>
+                        </div>
+                        <div id="blocklist-wrap" class="blocklist-wrap"></div>
+                    </div>
+
+                    <div class="shield-card danger-card">
+                        <div class="shield-row">
+                            <div>
+                                <h3>Nuke Site Data</h3>
+                                <p class="shield-desc">Wipe cookies, localStorage &amp; cache for this domain.</p>
+                            </div>
+                            <button id="btn-nuke-site" class="action-btn danger">Nuke Site</button>
+                        </div>
+                        <p id="nuke-status" class="nuke-status"></p>
+                    </div>
+                </section>
+            </div>
+
+            <!-- About View (Toggled by Info Button) -->
+            <section id="about-view" class="about-view hidden" aria-label="About NYSM">
+                <div class="about-header-row">
+                    <span class="about-pill">ABOUT EXTENSION · v1.4.0</span>
+                    <button id="btn-close-about" class="secondary-mini-btn">← Back to Audit</button>
                 </div>
 
                 <div class="shield-card">
-                    <div class="shield-row">
-                        <div>
-                            <h3>Site Whitelist (Pause Shield)</h3>
-                            <p class="shield-desc">Allow trackers on the current trusted website.</p>
-                        </div>
-                        <button id="btn-whitelist-site" class="action-btn secondary">Trust Site</button>
-                    </div>
-                    <div id="whitelist-tags" class="chip-wrap"></div>
+                    <h3>NYSM — Now You Snoop Me</h3>
+                    <p class="about-body">
+                        A lightweight, local-first Manifest V3 privacy &amp; security extension that exposes hidden
+                        trackers, server jurisdictions, fingerprinting probes, deceptive dark patterns, and phishing
+                        traps in real time—with zero telemetry.
+                    </p>
                 </div>
 
                 <div class="shield-card">
-                    <div class="shield-row">
-                        <div>
-                            <h3>One-Click Tracker Shield</h3>
-                            <p class="shield-desc">Block all detected trackers on this site.</p>
-                        </div>
-                        <button id="btn-block-all" class="action-btn primary">Block All</button>
-                    </div>
-                    <div id="blocklist-wrap" class="blocklist-wrap"></div>
+                    <h3>Key Instruments</h3>
+                    <ul class="about-list">
+                        <li><strong>Privacy Nutrition Label:</strong> Instant A–F grade &amp; HTTP security header
+                            audit.</li>
+                        <li><strong>Real-Time Network X-Ray:</strong> Live endpoint map with offline CIDR GeoIP
+                            resolution.</li>
+                        <li><strong>Phishing &amp; Credential Guard:</strong> Local heuristics + Shadow DOM warning
+                            banner.</li>
+                        <li><strong>Opt-In Phishunt.io Feed:</strong> Default OFF (0 external requests); optional local
+                            cache sync.</li>
+                        <li><strong>Fingerprinting &amp; Dark Patterns:</strong> Intercepts Canvas/WebGL/Audio probes
+                            &amp; form sniffers.</li>
+                        <li><strong>Tracker Blocker &amp; Site Nuke:</strong> One-click DNR blocking, site whitelist,
+                            and data wipe.</li>
+                    </ul>
                 </div>
 
-                <div class="shield-card danger-card">
-                    <div class="shield-row">
-                        <div>
-                            <h3>Nuke Site Data</h3>
-                            <p class="shield-desc">Wipe cookies, localStorage &amp; cache for this domain.</p>
-                        </div>
-                        <button id="btn-nuke-site" class="action-btn danger">Nuke Site</button>
+                <div class="shield-card">
+                    <h3>Official Links &amp; Source Code</h3>
+                    <div class="about-links-list">
+                        <a href="https://github.com/vvarl0cks/nysm" target="_blank" rel="noopener noreferrer"
+                            class="about-link-item">
+                            <div>
+                                <div class="about-link-title">GitHub Repository</div>
+                                <div class="about-link-url">https://github.com/vvarl0cks/nysm</div>
+                            </div>
+                            <span class="about-link-arrow">↗</span>
+                        </a>
+                        <a href="https://nysm.sigit.co.uk" target="_blank" rel="noopener noreferrer"
+                            class="about-link-item">
+                            <div>
+                                <div class="about-link-title">Official Landing Page</div>
+                                <div class="about-link-url">https://nysm.sigit.co.uk</div>
+                            </div>
+                            <span class="about-link-arrow">↗</span>
+                        </a>
                     </div>
-                    <p id="nuke-status" class="nuke-status"></p>
                 </div>
             </section>
 
             <!-- Footer -->
             <footer class="footer">
                 <span id="footer-privacy-note">NYSM v1.4 • Local-first &amp; zero telemetry</span>
-                <a href="https://github.com/vvarl0cks" target="_blank" rel="noopener noreferrer" class="github-link"
-                    title="Built by vvarl0cks" aria-label="GitHub">
-                    <svg class="gh-icon" viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
-                        <path
-                            d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z" />
-                    </svg>
-                </a>
+                <div class="footer-links">
+                    <a href="https://github.com/vvarl0cks" target="_blank" rel="noopener noreferrer"
+                        class="footer-icon-link" title="GitHub (@vvarl0cks)" aria-label="GitHub">
+                        <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor">
+                            <path
+                                d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z" />
+                        </svg>
+                    </a>
+                    <a href="https://nysm.sigit.co.uk" target="_blank" rel="noopener noreferrer"
+                        class="footer-icon-link" title="NYSM Landing Page (nysm.sigit.co.uk)"
+                        aria-label="Official Landing Page">
+                        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="10" />
+                            <line x1="2" y1="12" x2="22" y2="12" />
+                            <path
+                                d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+                        </svg>
+                    </a>
+                </div>
             </footer>
         </div>
     </div>
