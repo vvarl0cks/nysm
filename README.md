@@ -112,4 +112,4 @@ Compatible with **Google Chrome**, **Microsoft Edge**, **Brave**, and any Chromi
 
 ## License
 
-MIT License — free to use, inspect, modify, and distribute.
+MIT License
